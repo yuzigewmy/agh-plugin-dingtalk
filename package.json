@@ -1,6 +1,6 @@
 {
   "name": "@agnes/channel-dingtalk",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "type": "module",
   "license": "Apache-2.0",
   "engines": {
@@ -42,7 +42,7 @@
       {
         "id": "ext:agnes.channel-dingtalk",
         "export": "main",
-        "apiRange": "^5.8.0",
+        "apiRange": "^5.26.0",
         "runtime": "in-process",
         "default": true,
         "inject": [
@@ -134,12 +134,12 @@
         "metadata": {
           "displayName": "DingTalk channel",
           "summary": "DingTalk Stream channel using the AGH channel bridge.",
-          "description": "DingTalk Stream channel using the AGH channel bridge. Requires the host-owned channel bridge and Extension API ^5.8.0.",
+          "description": "DingTalk Stream channel with verified bot onboarding. Requires the host-owned channel bridge and Extension API ^5.26.0.",
           "locales": {
             "zh-CN": {
               "displayName": "钉钉渠道",
               "summary": "独立钉钉 Stream 渠道，使用 AGH 统一渠道桥接。",
-              "description": "独立钉钉 Stream 渠道，使用 AGH 统一渠道桥接。 需要宿主统一渠道桥与 Extension API ^5.8.0。"
+              "description": "独立钉钉 Stream 渠道，支持扫码和私聊验证绑定机器人。需要宿主统一渠道桥与 Extension API ^5.26.0。"
             }
           }
         },
@@ -427,24 +427,24 @@
     "metadata": {
       "displayName": "DingTalk channel",
       "summary": "DingTalk Stream channel using the AGH channel bridge.",
-      "description": "DingTalk Stream channel using the AGH channel bridge. Requires the host-owned channel bridge and Extension API ^5.8.0.",
+      "description": "DingTalk Stream channel with verified bot onboarding. Requires the host-owned channel bridge and Extension API ^5.26.0.",
       "locales": {
         "zh-CN": {
           "displayName": "钉钉渠道",
           "summary": "独立钉钉 Stream 渠道，使用 AGH 统一渠道桥接。",
-          "description": "独立钉钉 Stream 渠道，使用 AGH 统一渠道桥接。 需要宿主统一渠道桥与 Extension API ^5.8.0。"
+          "description": "独立钉钉 Stream 渠道，支持扫码和私聊验证绑定机器人。需要宿主统一渠道桥与 Extension API ^5.26.0。"
         }
       }
     }
   },
   "description": "DingTalk Stream channel using the AGH channel bridge.",
-  "homepage": "https://github.com/lzc970718/agh-plugin-dingtalk#readme",
+  "homepage": "https://github.com/yuzigewmy/agh-plugin-dingtalk#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/lzc970718/agh-plugin-dingtalk.git"
+    "url": "https://github.com/yuzigewmy/agh-plugin-dingtalk.git"
   },
   "bugs": {
-    "url": "https://github.com/lzc970718/agh-plugin-dingtalk/issues"
+    "url": "https://github.com/yuzigewmy/agh-plugin-dingtalk/issues"
   },
   "keywords": [
     "agh-plugin",

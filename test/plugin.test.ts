@@ -6,7 +6,7 @@ it('registers only a DingTalk platform with the backend bridge and refuses older
   const registerChannel = vi.fn()
   main.apply({ profileRuntime: { registerChannel } } as never)
   expect(registerChannel).toHaveBeenCalledWith(dingtalkProvider, { instances: [] })
-  expect(() => main.apply({ profileRuntime: {} } as never)).toThrow('5.8')
+  expect(() => main.apply({ profileRuntime: {} } as never)).toThrow('5.26')
 })
 it('accepts optional card templates and rejects malformed or secret option fields', async () => {
   expect(dingtalkProvider.configSchema?.required ?? []).not.toContain('cardTemplateId')

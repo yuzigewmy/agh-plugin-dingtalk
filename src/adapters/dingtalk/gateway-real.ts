@@ -32,6 +32,7 @@ const TOPIC_CARD = '/v1.0/card/instances/callback'
 type StreamMessage = { headers: { messageId: string }; data: string }
 
 export type StreamClientLike = {
+  connected?: boolean
   registerCallbackListener(topic: string, callback: (message: StreamMessage) => Promise<void>): void
   connect(): Promise<void>
   disconnect(): Promise<void>
@@ -43,6 +44,7 @@ export type DingtalkCredentials = {
   clientId: string
   clientSecret: string
   robotCode?: string
+  requireConnected?: boolean
 }
 
 export type RealGatewayOptions = {
@@ -279,6 +281,7 @@ export function createRealGateway(options: RealGatewayOptions = {}): RealDingtal
       const version = credentialsVersion
       await stop()
       const client = await makeStream(currentCredentials)
+      if (signal.aborted) throw new ChannelError('E_CONNECT_FAILED', 'DingTalk stream start was aborted')
       stream = client
       registerCallback<RawRobotMessage>(client, TOPIC_ROBOT, (message) => {
         if (version !== credentialsVersion) return
@@ -301,6 +304,9 @@ export function createRealGateway(options: RealGatewayOptions = {}): RealDingtal
       removeAbortListener = () => signal.removeEventListener('abort', onAbort)
       try {
         await client.connect()
+        // The SDK can resolve connect() while disconnected and schedule a retry internally.
+        if (currentCredentials.requireConnected && client.connected !== true)
+          throw new Error('DingTalk Stream is not connected')
       } catch {
         if (stream === client) await stop().catch(() => undefined)
         throw new ChannelError('E_CONNECT_FAILED', 'DingTalk stream connect failed')

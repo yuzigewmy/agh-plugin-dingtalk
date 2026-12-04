@@ -2340,7 +2340,7 @@ var require_websocket = __commonJS({
     var http3 = __require("http");
     var net = __require("net");
     var tls = __require("tls");
-    var { randomBytes, createHash: createHash3 } = __require("crypto");
+    var { randomBytes: randomBytes2, createHash: createHash4 } = __require("crypto");
     var { Duplex, Readable: Readable2 } = __require("stream");
     var { URL: URL2 } = __require("url");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -2891,7 +2891,7 @@ var require_websocket = __commonJS({
         }
       }
       const defaultPort = isSecure ? 443 : 80;
-      const key = randomBytes(16).toString("base64");
+      const key = randomBytes2(16).toString("base64");
       const request = isSecure ? https2.request : http3.request;
       const protocolSet = /* @__PURE__ */ new Set();
       let perMessageDeflate;
@@ -3026,7 +3026,7 @@ var require_websocket = __commonJS({
           abortHandshake(websocket, socket, "Invalid Upgrade header");
           return;
         }
-        const digest = createHash3("sha1").update(key + GUID).digest("base64");
+        const digest = createHash4("sha1").update(key + GUID).digest("base64");
         if (res.headers["sec-websocket-accept"] !== digest) {
           abortHandshake(websocket, socket, "Invalid Sec-WebSocket-Accept header");
           return;
@@ -3395,7 +3395,7 @@ var require_websocket_server = __commonJS({
     var EventEmitter3 = __require("events");
     var http3 = __require("http");
     var { Duplex } = __require("stream");
-    var { createHash: createHash3 } = __require("crypto");
+    var { createHash: createHash4 } = __require("crypto");
     var extension2 = require_extension();
     var PerMessageDeflate2 = require_permessage_deflate();
     var subprotocol2 = require_subprotocol();
@@ -3702,7 +3702,7 @@ var require_websocket_server = __commonJS({
           );
         }
         if (this._state > RUNNING) return abortHandshake(socket, 503);
-        const digest = createHash3("sha1").update(key + GUID).digest("base64");
+        const digest = createHash4("sha1").update(key + GUID).digest("base64");
         const headers = [
           "HTTP/1.1 101 Switching Protocols",
           "Upgrade: websocket",
@@ -23033,6 +23033,7 @@ function createRealGateway(options = {}) {
       const version = credentialsVersion;
       await stop();
       const client = await makeStream(currentCredentials);
+      if (signal.aborted) throw new ChannelError("E_CONNECT_FAILED", "DingTalk stream start was aborted");
       stream4 = client;
       registerCallback(client, TOPIC_ROBOT2, (message) => {
         if (version !== credentialsVersion) return;
@@ -23053,6 +23054,8 @@ function createRealGateway(options = {}) {
       removeAbortListener = () => signal.removeEventListener("abort", onAbort);
       try {
         await client.connect();
+        if (currentCredentials.requireConnected && client.connected !== true)
+          throw new Error("DingTalk Stream is not connected");
       } catch {
         if (stream4 === client) await stop().catch(() => void 0);
         throw new ChannelError("E_CONNECT_FAILED", "DingTalk stream connect failed");
@@ -23365,7 +23368,7 @@ import { fileURLToPath } from "node:url";
 var channel_default = {
   id: "dingtalk",
   displayName: "\u9489\u9489",
-  version: "0.3.8",
+  version: "0.3.9",
   connection: {
     modes: [
       "stream"
@@ -23388,7 +23391,9 @@ var channel_default = {
     ],
     optional: [
       "robotCode",
-      "agentId"
+      "agentId",
+      "ownerUserId",
+      "ownerChatId"
     ],
     exposes: [
       "staffId",
@@ -23396,6 +23401,21 @@ var channel_default = {
       "conversationId",
       "conversationType",
       "senderNick"
+    ]
+  },
+  auth: {
+    modes: [
+      "credentials",
+      "qr"
+    ],
+    default: "credentials",
+    sessionBinding: true,
+    credentialKeys: [
+      "clientId",
+      "clientSecret",
+      "robotCode",
+      "ownerUserId",
+      "ownerChatId"
     ]
   },
   limits: {
@@ -23425,8 +23445,182 @@ var channel_default = {
   icon: "data:image/png;base64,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"
 };
 
+// src/adapters/dingtalk/auth.ts
+init_gateway_real();
+import { randomBytes } from "node:crypto";
+
+// src/adapters/dingtalk/owner.ts
+import { createHash } from "node:crypto";
+var bindingChallenge = /^AGH LINK [a-f0-9]{32}$/;
+function dingtalkOwner(credentials) {
+  const { clientId, robotCode, ownerUserId, ownerChatId } = credentials;
+  if (typeof clientId !== "string" || !clientId.trim() || typeof robotCode !== "string" || !/^[A-Za-z0-9._-]{1,128}$/.test(robotCode) || typeof ownerUserId !== "string" || !/^[^\s\p{Cc}]{1,256}$/u.test(ownerUserId) || typeof ownerChatId !== "string" || !/^[^:\s\p{Cc}]{1,256}$/u.test(ownerChatId)) return void 0;
+  const accountId = createHash("sha256").update(JSON.stringify([clientId, robotCode, ownerUserId, ownerChatId])).digest("hex");
+  return { robotCode, userId: ownerUserId, chatId: ownerChatId, accountId };
+}
+function credentialAccountKey(credentials) {
+  if (!dingtalkOwner(credentials)) return void 0;
+  return createHash("sha256").update(credentials.clientId).digest("hex");
+}
+
+// src/adapters/dingtalk/auth.ts
+var registrationRoot = "https://oapi.dingtalk.com/app/registration";
+var registrationSource = "DING_DWS_CLAW";
+var failed = {
+  state: "failed",
+  code: "dingtalk-registration-failed",
+  message: "\u9489\u9489\u673A\u5668\u4EBA\u6388\u6743\u5931\u8D25\uFF0C\u8BF7\u91CD\u65B0\u626B\u7801\u3002 / DingTalk authorization failed. Please scan a new QR code."
+};
+var expired = { state: "expired" };
+function registrationQr(value) {
+  const raw = value.verification_uri_complete;
+  if (typeof raw !== "string" || raw.length > 4096) throw new Error("Invalid DingTalk verification URL");
+  const url2 = new URL(raw);
+  const codes = url2.searchParams.getAll("user_code");
+  const sources = url2.searchParams.getAll("source");
+  if (url2.origin !== "https://open-dev.dingtalk.com" || url2.username || url2.password || url2.hash || !["/page/cli", "/openapp/registration/openClaw"].includes(url2.pathname) || codes.length !== 1 || !codes[0]?.trim() || value.user_code !== void 0 && value.user_code !== codes[0] || sources.length > 1 || sources.length === 1 && sources[0] !== registrationSource) throw new Error("Invalid DingTalk verification URL");
+  url2.searchParams.set("source", registrationSource);
+  return url2;
+}
+async function registrationRequest(route, body, signal) {
+  const response = await fetch(`${registrationRoot}/${route}`, {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.any([signal, AbortSignal.timeout(1e4)]),
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(body)
+  });
+  const value = await response.json();
+  if (!response.ok || value.errcode !== 0) throw new Error("DingTalk registration request failed");
+  signal.throwIfAborted();
+  return value;
+}
+async function startDingtalkAuth(input) {
+  if (input.mode !== "qr") throw new Error("DingTalk binding requires QR authorization");
+  const controller = new AbortController();
+  const lifetime = AbortSignal.any([input.signal, controller.signal]);
+  let registration;
+  let gateway;
+  let closing;
+  let proofStep;
+  let unregister;
+  let completed;
+  let transportLost = false;
+  function cancel() {
+    unregister?.();
+    registration = void 0;
+    proofStep = void 0;
+    completed = void 0;
+    closing ??= gateway?.stop() ?? Promise.resolve();
+    controller.abort();
+    return closing;
+  }
+  const onAbort = () => {
+    void cancel().catch(() => void 0);
+  };
+  input.signal.addEventListener("abort", onAbort, { once: true });
+  unregister = () => input.signal.removeEventListener("abort", onAbort);
+  async function begin(signal) {
+    const { nonce } = await registrationRequest("init", { source: registrationSource }, signal);
+    if (typeof nonce !== "string" || !nonce) throw new Error("Invalid DingTalk registration nonce");
+    const value = await registrationRequest("begin", { nonce }, signal);
+    const url2 = registrationQr(value);
+    const { device_code: deviceCode, expires_in: seconds = 300, interval = 3 } = value;
+    if (typeof deviceCode !== "string" || !deviceCode || typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0 || typeof interval !== "number" || !Number.isFinite(interval) || interval <= 0 || interval > 120) throw new Error("Invalid DingTalk registration response");
+    const expiresAt = Date.now() + Math.min(seconds, 300) * 1e3;
+    const pollInterval = Math.max(interval, 3) * 1e3;
+    return {
+      deviceCode,
+      expiresAt,
+      nextPollAt: Date.now() + pollInterval,
+      pollInterval,
+      step: { state: "qr", qrPayload: url2.href, expiresAt: new Date(expiresAt).toISOString() }
+    };
+  }
+  async function askForProof(credentials, expiresAt) {
+    const challenge = `AGH LINK ${randomBytes(16).toString("hex")}`;
+    const step = {
+      state: "scanned",
+      hint: `\u8BF7\u590D\u5236\u672B\u5C3E\u4EE5 AGH LINK \u5F00\u5934\u7684\u6307\u4EE4\uFF0C\u79C1\u804A\u53D1\u9001\u7ED9\u521A\u6388\u6743\u7684\u9489\u9489\u673A\u5668\u4EBA\u3002 / In the bot's private chat, send the command at the end of this message, starting with AGH LINK. ${challenge}`
+    };
+    gateway = createRealGateway();
+    gateway.setCredentials({ ...credentials, requireConnected: true });
+    await gateway.start({
+      onMessage(message) {
+        if (lifetime.aborted || transportLost || completed || Date.now() >= expiresAt || message.conversationType !== "1" || message.msgtype !== "text" || message.text?.content?.trim() !== challenge) return;
+        const ownerCredentials = {
+          ...credentials,
+          robotCode: message.robotCode ?? "",
+          ownerUserId: message.senderStaffId,
+          ownerChatId: message.conversationId
+        };
+        const owner = dingtalkOwner(ownerCredentials);
+        if (!owner) return;
+        completed = { state: "completed", credentials: ownerCredentials, accountMeta: { accountId: owner.accountId } };
+      },
+      onCard() {
+      },
+      onDisconnect() {
+        transportLost = true;
+      }
+    }, lifetime);
+    return step;
+  }
+  return {
+    cancel,
+    async next(stepSignal) {
+      if (lifetime.aborted) return expired;
+      const signal = AbortSignal.any([lifetime, stepSignal]);
+      try {
+        signal.throwIfAborted();
+        if (!registration) {
+          registration = await begin(signal);
+          return registration.step;
+        }
+        if (Date.now() >= registration.expiresAt) {
+          await cancel();
+          return expired;
+        }
+        if (completed) {
+          const result = completed;
+          await cancel();
+          if (input.signal.aborted || stepSignal.aborted) return expired;
+          return result;
+        }
+        if (transportLost) {
+          await cancel();
+          return failed;
+        }
+        if (proofStep) return proofStep;
+        if (Date.now() < registration.nextPollAt) return registration.step;
+        registration.nextPollAt = Date.now() + registration.pollInterval;
+        const value = await registrationRequest("poll", { device_code: registration.deviceCode }, signal);
+        if (Date.now() >= registration.expiresAt || value.status === "EXPIRED") {
+          await cancel();
+          return expired;
+        }
+        if (["40041", "40042", "40045"].includes(String(value.fail_reason))) {
+          await cancel();
+          return failed;
+        }
+        if (value.status !== "SUCCESS") return registration.step;
+        const { client_id: clientId, client_secret: clientSecret } = value;
+        if (typeof clientId !== "string" || !clientId.trim() || typeof clientSecret !== "string" || !clientSecret.trim())
+          throw new Error("Invalid DingTalk credentials");
+        proofStep = await askForProof({ clientId, clientSecret }, registration.expiresAt);
+        signal.throwIfAborted();
+        return proofStep;
+      } catch {
+        const aborted = signal.aborted;
+        await cancel().catch(() => void 0);
+        return aborted ? expired : failed;
+      }
+    }
+  };
+}
+
 // src/adapters/dingtalk/index.ts
-import { createHash as createHash2, randomUUID } from "node:crypto";
+import { createHash as createHash3, randomUUID } from "node:crypto";
 import { fromAcpOptionKind } from "@agnes/protocol";
 
 // src/adapter.ts
@@ -23631,7 +23825,7 @@ async function abortable(promise, signal) {
 }
 
 // src/adapters/dingtalk/cards.ts
-import { createHash } from "node:crypto";
+import { createHash as createHash2 } from "node:crypto";
 var APPROVAL_LABEL = {
   allow_once: { text: "\u540C\u610F", color: "blue" },
   allow_always: { text: "\u672C\u4F1A\u8BDD\u90FD\u540C\u610F", color: "blue" },
@@ -23639,7 +23833,7 @@ var APPROVAL_LABEL = {
   reject_always: { text: "\u672C\u4F1A\u8BDD\u90FD\u62D2\u7EDD", color: "red" }
 };
 function cardBizIdFor(sessionKey, nodeId) {
-  return createHash("sha256").update(`${sessionKey}#${nodeId}`).digest("hex").slice(0, 32);
+  return createHash2("sha256").update(`${sessionKey}#${nodeId}`).digest("hex").slice(0, 32);
 }
 function approvalValue(key, kind) {
   return `appr:${key.decisionKey ?? `#${key.requestSeq ?? 0}`}:${kind}`;
@@ -23969,6 +24163,7 @@ var DingtalkAdapter = class {
   options;
   botUserId = "";
   accountId = "dingtalk";
+  owner;
   onEvent;
   log;
   connectionEpoch = 0;
@@ -23995,14 +24190,19 @@ var DingtalkAdapter = class {
     if (options.signal.aborted) {
       throw new ChannelError("E_CONNECT_FAILED", "connection signal is already aborted");
     }
+    this.owner = dingtalkOwner(options.credentials);
+    if (!this.owner && (options.credentials.ownerUserId !== void 0 || options.credentials.ownerChatId !== void 0)) {
+      throw new ChannelError("E_CONNECT_FAILED", "DingTalk owner credentials are incomplete");
+    }
     if (this.outboundAbort.signal.aborted) this.outboundAbort = new AbortController();
     const credentialGateway = this.gateway;
     credentialGateway.setCredentials?.({
       clientId: options.credentials.clientId,
       clientSecret: options.credentials.clientSecret,
-      ...options.credentials.robotCode === void 0 ? {} : { robotCode: options.credentials.robotCode }
+      ...options.credentials.robotCode === void 0 ? {} : { robotCode: options.credentials.robotCode },
+      ...this.owner ? { requireConnected: true } : {}
     });
-    this.accountId = options.credentials.robotCode ?? "dingtalk";
+    this.accountId = this.owner?.accountId ?? options.credentials.robotCode ?? "dingtalk";
     this.cardChats.clear();
     this.closed = false;
     this.connected = false;
@@ -24051,10 +24251,17 @@ var DingtalkAdapter = class {
   capabilities() {
     return {
       ...this.manifest.capabilities,
-      ...!this.options.cardTemplateId?.trim() ? { card: false, edit: false } : {}
+      ...!this.options.cardTemplateId?.trim() ? { card: false, edit: false } : {},
+      ...this.owner ? { read: { chats: true } } : {}
     };
   }
+  async listChats() {
+    return { chats: this.connected && this.owner ? [{ id: this.owner.chatId, chatType: "dm" }] : [] };
+  }
   handleRaw(message, epoch = this.connectionEpoch) {
+    if (this.closed || epoch !== this.connectionEpoch) return;
+    if (this.owner && (message.conversationType !== "1" || message.conversationId !== this.owner.chatId || message.senderStaffId !== this.owner.userId || message.robotCode !== this.owner.robotCode)) return;
+    if (message.msgtype === "text" && typeof message.text?.content === "string" && bindingChallenge.test(message.text.content.trim())) return;
     const conversationId = typeof message.conversationId === "string" ? message.conversationId : "";
     const lane = `${epoch}:${conversationId}`;
     const previous = this.inboundLanes.get(lane) ?? Promise.resolve();
@@ -24115,12 +24322,17 @@ var DingtalkAdapter = class {
     return null;
   }
   async send(target, message) {
+    this.assertOwnerTarget(target);
     return this.scheduleOutbound(
       target.chatId,
       () => this.whenConnected(target.chatId, () => this.sendNow(target, message))
     );
   }
   async update(reference, message) {
+    this.assertOwnerTarget(reference);
+    if (this.owner && (!reference.cardBizId || this.cardChats.get(reference.cardBizId)?.chatId !== this.owner.chatId)) {
+      throw new ChannelError("E_CONNECT_FAILED", "DingTalk card is outside the verified direct chat");
+    }
     return this.scheduleOutbound(
       reference.chatId,
       () => this.whenConnected(reference.chatId, () => this.updateNow(reference, message))
@@ -24128,19 +24340,20 @@ var DingtalkAdapter = class {
   }
   async sendNow(_target, _message) {
     const target = this.dingtalkTarget(_target);
+    const context = this.owner ? { accountId: this.owner.accountId, chatType: "dm" } : {};
     if (_message.ephemeral === true || !this.capabilities().card) {
       const { processQueryKey } = await this.gateway.sendMarkdown(
         target,
         "Agnes Harness",
         markdownForMessage(_message, this.capabilities())
       );
-      return { chatId: _target.chatId, messageId: processQueryKey };
+      return { ...context, chatId: _target.chatId, messageId: processQueryKey };
     }
     const cardBizId = cardBizIdFor(_target.chatId, _target.deliveryKey ?? randomUUID());
     const { cardData } = buildCard(_message.blocks, { cardBizId }, this.manifest.limits.cardBytes);
     await this.gateway.createCard(cardBizId, cardData, target);
     this.rememberCard(cardBizId, _target.chatId, target.conversationType);
-    return { chatId: _target.chatId, messageId: cardBizId, cardBizId };
+    return { ...context, chatId: _target.chatId, messageId: cardBizId, cardBizId };
   }
   async updateNow(_reference, _message) {
     if (_reference.cardBizId === void 0) {
@@ -24193,7 +24406,8 @@ var DingtalkAdapter = class {
         return;
       const conversationType = suppliedType ?? remembered?.conversationType ?? "2";
       const chatType = conversationType === "1" ? "dm" : "group";
-      const eventId = createHash2("sha256").update(JSON.stringify([cardBizId, value, userId, chatId, conversationType])).digest("hex");
+      if (this.owner && (chatType !== "dm" || chatId !== this.owner.chatId || userId !== this.owner.userId || !remembered)) return;
+      const eventId = createHash3("sha256").update(JSON.stringify([cardBizId, value, userId, chatId, conversationType])).digest("hex");
       this.onEvent?.({
         kind: "cardAction",
         eventId: `dingtalk-card:${eventId}`,
@@ -24244,6 +24458,7 @@ var DingtalkAdapter = class {
     this.removeAbortListener?.();
     this.removeAbortListener = void 0;
     this.safeWarn("Dingtalk stream disconnected; reconnecting");
+    if (this.owner) options.onStateChange?.({ status: "reconnecting", accountId: this.accountId });
     this.reconnectRequested = true;
     this.startReconnectDriver(options);
   }
@@ -24285,6 +24500,7 @@ var DingtalkAdapter = class {
       this.botUserId = botUserId;
       this.connected = true;
       this.everConnected = true;
+      if (this.owner) options.onStateChange?.({ status: "connected", accountId: this.accountId });
       this.startOutboundFlush();
       return epoch;
     } catch (error) {
@@ -24454,22 +24670,23 @@ var DingtalkAdapter = class {
   }
   async deliverRaw(message, epoch) {
     let attachments = [];
-    const failed = [];
+    const failed2 = [];
     try {
       attachments = await attachmentsOf(
         message,
         (downloadCode, maxBytes) => this.gateway.download(downloadCode, maxBytes),
-        (name, reason) => failed.push(JSON.stringify(name) + "\uFF1A" + (reason ?? "\u9644\u4EF6\u4E0B\u8F7D\u5931\u8D25\uFF08DOWNLOAD_FAILED\uFF09"))
+        (name, reason) => failed2.push(JSON.stringify(name) + "\uFF1A" + (reason ?? "\u9644\u4EF6\u4E0B\u8F7D\u5931\u8D25\uFF08DOWNLOAD_FAILED\uFF09"))
       );
     } catch (error) {
-      failed.push(attachmentFailureText(error));
+      failed2.push(attachmentFailureText(error));
       this.safeWarn("Dingtalk attachment download failed; continuing without attachment");
     }
     try {
       const event = toEvent(message, this.botUserId, attachments);
-      if (failed.length) {
+      if (this.owner) event.accountId = this.owner.accountId;
+      if (failed2.length) {
         this.safeWarn("Dingtalk attachment import incomplete");
-        event.text += "\n[\u9489\u9489\u9644\u4EF6\u672A\u80FD\u540C\u6B65\uFF1A" + failed.join("\uFF1B") + "\u3002\u8BF7\u6839\u636E\u9519\u8BEF\u539F\u56E0\u68C0\u67E5\u673A\u5668\u4EBA\u6743\u9650\u6216\u91CD\u65B0\u53D1\u9001\u3002]";
+        event.text += "\n[\u9489\u9489\u9644\u4EF6\u672A\u80FD\u540C\u6B65\uFF1A" + failed2.join("\uFF1B") + "\u3002\u8BF7\u6839\u636E\u9519\u8BEF\u539F\u56E0\u68C0\u67E5\u673A\u5668\u4EBA\u6743\u9650\u6216\u91CD\u65B0\u53D1\u9001\u3002]";
       }
       if (epoch === this.connectionEpoch) {
         this.rememberTarget(message);
@@ -24480,6 +24697,9 @@ var DingtalkAdapter = class {
     }
   }
   dingtalkTarget(target) {
+    if (this.owner) {
+      return { conversationId: this.owner.chatId, conversationType: "1", userIds: [this.owner.userId] };
+    }
     const remembered = this.chatTargets.get(target.chatId);
     if (remembered !== void 0) {
       this.chatTargets.delete(target.chatId);
@@ -24491,6 +24711,9 @@ var DingtalkAdapter = class {
       conversationType,
       ...conversationType === "1" && remembered?.userId !== void 0 ? { userIds: [remembered.userId] } : {}
     };
+  }
+  assertOwnerTarget(target) {
+    if (this.owner && (target.chatId !== this.owner.chatId || target.accountId !== void 0 && target.accountId !== this.owner.accountId || target.chatType !== void 0 && target.chatType !== "dm" || target.threadId !== void 0)) throw new ChannelError("E_CONNECT_FAILED", "DingTalk target is outside the verified direct chat");
   }
   rememberTarget(message) {
     this.chatTargets.delete(message.conversationId);
@@ -24588,8 +24811,10 @@ function markdownForMessage(message, capabilities) {
 // src/index.ts
 var dingtalkProvider = {
   id: "dingtalk",
-  version: "0.3.8",
+  version: "0.3.9",
   manifest: channel_default,
+  startAuth: startDingtalkAuth,
+  credentialAccountKey,
   configSchema: { type: "object", additionalProperties: false, properties: {
     cardTemplateId: { type: "string", title: "\u4E92\u52A8\u5361\u7247\u6A21\u677F ID\uFF08\u7559\u7A7A\u4F7F\u7528\u666E\u901A\u6D88\u606F\uFF09 / Card template ID (blank for plain messages)" }
   } },
@@ -24606,7 +24831,7 @@ var dingtalkProvider = {
 var main = {
   inject: ["profileRuntime", "services", "providers"],
   apply(ctx, config = {}) {
-    if (!ctx.profileRuntime.registerChannel) throw new Error("DingTalk requires AGH Extension API 5.8 or later");
+    if (!ctx.profileRuntime.registerChannel) throw new Error("DingTalk requires AGH Extension API 5.26 or later");
     ctx.profileRuntime.registerChannel(dingtalkProvider, { instances: config.instances ?? [] });
   }
 };

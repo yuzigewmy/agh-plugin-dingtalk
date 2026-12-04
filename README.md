@@ -4,32 +4,31 @@ English | [简体中文](README.zh-CN.md)
 
 ![DingTalk](assets/dingtalk.png)
 
-`@agnes/channel-dingtalk` **0.3.8**. DingTalk Stream channel using the AGH channel bridge.
+`@agnes/channel-dingtalk` **0.3.9**. DingTalk Stream channel using the AGH channel bridge.
 
 ## Requirements
 
-AGH contract version >=0.1.0 **with the unified channel bridge and Extension API ^5.8.0**, and Node.js >=24.10. The AGH contract version alone does not establish channel-bridge support; the plugin API range is checked during installation. This is an independent plugin, not a bundled Assistant runtime.
+AGH contract version >=0.1.0 **with verified channel binding and Extension API ^5.26.0**, and Node.js >=24.10. Scanning requires a DingTalk account permitted to register a Stream bot and send it a private message.
 
 ## Install
 
 Once listed, install through **Plugins → Market** and review its permissions. You can also inspect and install this release directly:
 
 ```sh
-agh plugins add git:https://github.com/lzc970718/agh-plugin-dingtalk.git#v0.3.8
+agh plugins add git:https://github.com/yuzigewmy/agh-plugin-dingtalk.git#v0.3.9
 ```
 
 Tags resolve to immutable Git commits. Release commits include the complete `dist/` runtime, local icon and third-party notices; consumers do not need npm install or a sibling AGH checkout. A `.tgz` archive can also be installed from **Plugins → Add plugin**. Inspect the requested network, credential, storage and managed-service capabilities before trusting and enabling it.
 
-## Connect a conversation
+## Bind a bot
 
-Create and publish a DingTalk application with a Stream bot. Save its client ID and client secret in AGH credentials. A card template ID is optional; omit it for ordinary text replies.
+1. Open **Plugins → Channels → DingTalk**, choose **Bind bot**, and approve in AGH.
+2. Scan the QR code in DingTalk and complete the registration. Copy the `AGH LINK` command shown in AGH and send it in a private chat with the new bot.
+3. Once the bot is bound, choose **Enter conversation** on its card. Subsequent messages in that private chat synchronize with the AGH conversation.
 
-1. Create an AGH conversation, then choose **Channels → DingTalk** beside the composer.
-2. Select saved credentials and provider options, save the connection and complete native approval. Instance identity, workspace and agent follow the conversation.
-3. Send a new message to the configured bot (mention it in supported groups), then refresh the observed chat targets in AGH.
-4. Select and explicitly confirm the target. Only new messages after binding are synchronized. Manage, unbind or move connections from **Plugins → Channels**.
+The verification message is consumed during binding. The host saves the app credentials and the verified private chat in its credential store. The binding can continue using the current conversation if DingTalk reauthorizes the same app for the same chat.
 
-The host owns authorization, credentials, session routing, lifecycle, bindings and delivery receipts. AGH-originated user text is forwarded with a source marker by the bot, not impersonated as a platform user. Native approvals stay in AGH. See the [Chinese guide](README.zh-CN.md) for platform setup, attachment limits, recovery and supported features.
+Existing managed connections can continue using saved app credentials and an optional card template. See the [Chinese guide](README.zh-CN.md) for provisioning, attachment limits and recovery.
 
 ## Development
 

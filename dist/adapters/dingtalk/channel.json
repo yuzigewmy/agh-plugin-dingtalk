@@ -1,7 +1,7 @@
 {
   "id": "dingtalk",
   "displayName": "钉钉",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "connection": {
     "modes": [
       "stream"
@@ -24,7 +24,9 @@
     ],
     "optional": [
       "robotCode",
-      "agentId"
+      "agentId",
+      "ownerUserId",
+      "ownerChatId"
     ],
     "exposes": [
       "staffId",
@@ -32,6 +34,21 @@
       "conversationId",
       "conversationType",
       "senderNick"
+    ]
+  },
+  "auth": {
+    "modes": [
+      "credentials",
+      "qr"
+    ],
+    "default": "credentials",
+    "sessionBinding": true,
+    "credentialKeys": [
+      "clientId",
+      "clientSecret",
+      "robotCode",
+      "ownerUserId",
+      "ownerChatId"
     ]
   },
   "limits": {

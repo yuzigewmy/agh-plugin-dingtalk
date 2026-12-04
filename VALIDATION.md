@@ -15,3 +15,9 @@ Windows x64, Node v24.20.0 and pnpm 10.34.5, through the Harness fixed toolchain
 - Unit tests: 89 passed. Legacy 5.7 error-message assertions in DingTalk/Feishu were aligned with the existing 5.8 implementation requirement.
 - Release files are explicitly staged; generated SDK paths, node_modules, backup directories, local logs and prior archives are excluded.
 - This release changes distribution metadata, portable development configuration, documentation and version stamps; it does not add platform capabilities or establish new live-account/macOS/Linux acceptance.
+
+## Verified bot onboarding 0.3.9
+
+- Tested on macOS using Node v24.20.0 against the AGH Extension API 5.26.0 public contracts. `npm run prepareSdk`, `npm run typecheck`, `npm test`, `npm run build`, `node --check dist/index.mjs`, and `npm pack --dry-run` passed.
+- 9 files and 94 tests cover existing behavior and the new QR flow. The new flow exercises the real gateway with a simulated official registration API and SDK transport. It covers one-time private-chat verification, scope isolation, secret rotation, cancellation, expiry, and SDK startup that resolves without connecting.
+- Live verification requires a DingTalk account allowed to register a Stream bot. Confirm that the vendor returns the same app when reauthorizing it and that the private-chat challenge arrives during that workflow.

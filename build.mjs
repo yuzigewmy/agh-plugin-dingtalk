@@ -34,5 +34,5 @@ for(const input of Object.keys(result.metafile.inputs)){
 }
 notices+='\nDingTalk brand icon: assets/dingtalk.png, user-provided source URL recorded in PROVENANCE.md. Brand rights belong to their respective owner.\n'
 await writeFile(join(here,'NOTICE'),notices)
-await writeFile(join(here,'dist/build-info.json'),JSON.stringify({node:process.version,apiRange:'^5.8.0',bridge:'host-owned',bundled:[...seen].sort()},null,2))
+await writeFile(join(here,'dist/build-info.json'),JSON.stringify({node:process.version,apiRange:'^5.26.0',bridge:'host-owned',bundled:[...seen].sort()},null,2))
 console.log('Built DingTalk adapter; runner, SDK, daemon discovery and native libraries are host-owned')

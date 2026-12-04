@@ -38,6 +38,7 @@ import {
   toEvent,
 } from './events.js'
 import type { DingtalkGateway, RawCardCallback, RawRobotMessage } from './gateway.js'
+import { bindingChallenge, dingtalkOwner } from './owner.js'
 
 const MAX_TRACKED_CHATS = 1_024
 const MAX_RECONNECT_QUEUE = 100
@@ -61,6 +62,7 @@ type QueuedOutbound = {
 export class DingtalkAdapter implements ChannelAdapter {
   protected botUserId = ''
   private accountId = 'dingtalk'
+  private owner: ReturnType<typeof dingtalkOwner>
   private onEvent: ((event: ChannelEvent) => void) | undefined
   private log: ConnectOptions['log'] | undefined
   private connectionEpoch = 0
@@ -103,16 +105,21 @@ export class DingtalkAdapter implements ChannelAdapter {
     if (options.signal.aborted) {
       throw new ChannelError('E_CONNECT_FAILED', 'connection signal is already aborted')
     }
+    this.owner = dingtalkOwner(options.credentials)
+    if (!this.owner && (options.credentials.ownerUserId !== undefined || options.credentials.ownerChatId !== undefined)) {
+      throw new ChannelError('E_CONNECT_FAILED', 'DingTalk owner credentials are incomplete')
+    }
     if (this.outboundAbort.signal.aborted) this.outboundAbort = new AbortController()
     const credentialGateway = this.gateway as DingtalkGateway & {
-      setCredentials?: (credentials: { clientId: string; clientSecret: string; robotCode?: string }) => void
+      setCredentials?: (credentials: import('./gateway-real.js').DingtalkCredentials) => void
     }
     credentialGateway.setCredentials?.({
       clientId: options.credentials.clientId as string,
       clientSecret: options.credentials.clientSecret as string,
       ...(options.credentials.robotCode === undefined ? {} : { robotCode: options.credentials.robotCode }),
+      ...(this.owner ? { requireConnected: true } : {}),
     })
-    this.accountId = options.credentials.robotCode ?? 'dingtalk'
+    this.accountId = this.owner?.accountId ?? options.credentials.robotCode ?? 'dingtalk'
     this.cardChats.clear()
     this.closed = false
     this.connected = false
@@ -166,10 +173,22 @@ export class DingtalkAdapter implements ChannelAdapter {
     return {
       ...this.manifest.capabilities,
       ...(!this.options.cardTemplateId?.trim() ? { card: false, edit: false } : {}),
+      ...(this.owner ? { read: { chats: true } } : {}),
     }
   }
 
+  async listChats(): Promise<{ chats: { id: string; chatType: 'dm' }[] }> {
+    return { chats: this.connected && this.owner ? [{ id: this.owner.chatId, chatType: 'dm' }] : [] }
+  }
+
   protected handleRaw(message: RawRobotMessage, epoch = this.connectionEpoch): void {
+    if (this.closed || epoch !== this.connectionEpoch) return
+    if (this.owner && (
+      message.conversationType !== '1' || message.conversationId !== this.owner.chatId ||
+      message.senderStaffId !== this.owner.userId || message.robotCode !== this.owner.robotCode
+    )) return
+    if (message.msgtype === 'text' && typeof message.text?.content === 'string' &&
+        bindingChallenge.test(message.text.content.trim())) return
     const conversationId = typeof message.conversationId === 'string' ? message.conversationId : ''
     const lane = `${epoch}:${conversationId}`
     const previous = this.inboundLanes.get(lane) ?? Promise.resolve()
@@ -239,12 +258,17 @@ export class DingtalkAdapter implements ChannelAdapter {
   }
 
   async send(target: ChatTarget, message: ChannelMessage): Promise<MessageRef> {
+    this.assertOwnerTarget(target)
     return this.scheduleOutbound(target.chatId, () =>
       this.whenConnected(target.chatId, () => this.sendNow(target, message)),
     )
   }
 
   async update(reference: MessageRef, message: ChannelMessage): Promise<void> {
+    this.assertOwnerTarget(reference)
+    if (this.owner && (!reference.cardBizId || this.cardChats.get(reference.cardBizId)?.chatId !== this.owner.chatId)) {
+      throw new ChannelError('E_CONNECT_FAILED', 'DingTalk card is outside the verified direct chat')
+    }
     return this.scheduleOutbound(reference.chatId, () =>
       this.whenConnected(reference.chatId, () => this.updateNow(reference, message)),
     )
@@ -252,19 +276,20 @@ export class DingtalkAdapter implements ChannelAdapter {
 
   protected async sendNow(_target: ChatTarget, _message: ChannelMessage): Promise<MessageRef> {
     const target = this.dingtalkTarget(_target)
+    const context = this.owner ? { accountId: this.owner.accountId, chatType: 'dm' as const } : {}
     if (_message.ephemeral === true || !this.capabilities().card) {
       const { processQueryKey } = await this.gateway.sendMarkdown(
         target,
         'Agnes Harness',
         markdownForMessage(_message, this.capabilities()),
       )
-      return { chatId: _target.chatId, messageId: processQueryKey }
+      return { ...context, chatId: _target.chatId, messageId: processQueryKey }
     }
     const cardBizId = cardBizIdFor(_target.chatId, _target.deliveryKey ?? randomUUID())
     const { cardData } = buildCard(_message.blocks, { cardBizId }, this.manifest.limits.cardBytes)
     await this.gateway.createCard(cardBizId, cardData, target)
     this.rememberCard(cardBizId, _target.chatId, target.conversationType)
-    return { chatId: _target.chatId, messageId: cardBizId, cardBizId }
+    return { ...context, chatId: _target.chatId, messageId: cardBizId, cardBizId }
   }
 
   protected async updateNow(_reference: MessageRef, _message: ChannelMessage): Promise<void> {
@@ -330,6 +355,7 @@ export class DingtalkAdapter implements ChannelAdapter {
         return
       const conversationType = suppliedType ?? remembered?.conversationType ?? '2'
       const chatType = conversationType === '1' ? 'dm' : 'group'
+      if (this.owner && (chatType !== 'dm' || chatId !== this.owner.chatId || userId !== this.owner.userId || !remembered)) return
       const eventId = createHash('sha256')
         .update(JSON.stringify([cardBizId, value, userId, chatId, conversationType]))
         .digest('hex')
@@ -389,6 +415,7 @@ export class DingtalkAdapter implements ChannelAdapter {
     // backend messages. Keep the log stable and leave detailed, redacted diagnostics to the
     // real gateway implementation.
     this.safeWarn('Dingtalk stream disconnected; reconnecting')
+    if (this.owner) options.onStateChange?.({ status: 'reconnecting', accountId: this.accountId })
     this.reconnectRequested = true
     this.startReconnectDriver(options)
   }
@@ -432,6 +459,7 @@ export class DingtalkAdapter implements ChannelAdapter {
       this.botUserId = botUserId
       this.connected = true
       this.everConnected = true
+      if (this.owner) options.onStateChange?.({ status: 'connected', accountId: this.accountId })
       this.startOutboundFlush()
       return epoch
     } catch (error) {
@@ -635,6 +663,7 @@ export class DingtalkAdapter implements ChannelAdapter {
     }
     try {
       const event = toEvent(message, this.botUserId, attachments)
+      if (this.owner) event.accountId = this.owner.accountId
       if (failed.length) {
         this.safeWarn('Dingtalk attachment import incomplete')
         event.text +=
@@ -654,6 +683,9 @@ export class DingtalkAdapter implements ChannelAdapter {
     conversationType: '1' | '2'
     userIds?: string[]
   } {
+    if (this.owner) {
+      return { conversationId: this.owner.chatId, conversationType: '1', userIds: [this.owner.userId] }
+    }
     const remembered = this.chatTargets.get(target.chatId)
     if (remembered !== undefined) {
       this.chatTargets.delete(target.chatId)
@@ -667,6 +699,14 @@ export class DingtalkAdapter implements ChannelAdapter {
         ? { userIds: [remembered.userId] }
         : {}),
     }
+  }
+
+  private assertOwnerTarget(target: ChatTarget): void {
+    if (this.owner && (
+      target.chatId !== this.owner.chatId ||
+      (target.accountId !== undefined && target.accountId !== this.owner.accountId) ||
+      (target.chatType !== undefined && target.chatType !== 'dm') || target.threadId !== undefined
+    )) throw new ChannelError('E_CONNECT_FAILED', 'DingTalk target is outside the verified direct chat')
   }
 
   private rememberTarget(message: RawRobotMessage): void {

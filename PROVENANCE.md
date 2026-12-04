@@ -11,6 +11,8 @@ Bundled npm dependencies retain their license texts in NOTICE, generated from es
 input graph. The source retains the original verification document; fake-gateway success must
 not be represented as live DingTalk verification.
 
+[JoyfulDoge's upstream plugin](https://github.com/lzc970718/agh-plugin-dingtalk) is the source of the adapter and its existing tests. The QR registration wire fields and endpoints follow the [official DingTalk connector](https://github.com/DingTalk-Real-AI/dingtalk-openclaw-connector/blob/main/src/device-auth.ts). AGH implements its own verification of the private chat after registration.
+
 ## DingTalk brand artwork
 
 `assets/dingtalk.png` was downloaded unchanged on 2026-11-06 from the URL supplied by the user:
