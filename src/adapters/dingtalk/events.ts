@@ -152,8 +152,12 @@ export function toEvent(
   const senderCorpId = optionalString(message.senderCorpId, 'senderCorpId', 1024)
   const unionId = optionalString((message as unknown as { senderId?: unknown }).senderId, 'senderId', 256)
   const robotCode = optionalString(message.robotCode, 'robotCode', 128)
-  if (!Number.isFinite(message.createAt)) throw new TypeError('invalid DingTalk createAt')
-  const at = new Date(message.createAt).toISOString()
+  // DingTalk describes createAt as a millisecond string and also sends it as a JSON number.
+  const createAt = typeof message.createAt === 'string' && /^\d+$/.test(message.createAt)
+    ? Number(message.createAt)
+    : message.createAt
+  if (typeof createAt !== 'number' || !Number.isFinite(createAt)) throw new TypeError('invalid DingTalk createAt')
+  const at = new Date(createAt).toISOString()
   const raw: Record<string, string> = {
     staffId,
     conversationId,

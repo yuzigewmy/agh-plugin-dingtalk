@@ -25,7 +25,7 @@ export type RawRobotMessage = {
       }
   isInAtList?: boolean
   atUsers?: Array<{ dingtalkId: string; staffId?: string }>
-  createAt: number
+  createAt: number | string
   robotCode?: string
   chatbotUserId?: string
 }

@@ -1,7 +1,7 @@
-import { randomBytes } from 'node:crypto'
 import type { ChannelAuthFlow, ChannelAuthStartInput, ChannelAuthStep } from '../../adapter.js'
+import { toEvent } from './events.js'
 import { createRealGateway, type DingtalkCredentials, type RealDingtalkGateway } from './gateway-real.js'
-import { dingtalkOwner } from './owner.js'
+import { bindingChallenge, dingtalkOwner } from './owner.js'
 
 const registrationRoot = 'https://oapi.dingtalk.com/app/registration'
 const registrationSource = 'DING_DWS_CLAW'
@@ -95,23 +95,26 @@ export async function startDingtalkAuth(input: ChannelAuthStartInput): Promise<C
   }
 
   async function askForProof(credentials: Pick<DingtalkCredentials, 'clientId' | 'clientSecret'>, expiresAt: number) {
-    const challenge = `AGH LINK ${randomBytes(16).toString('hex')}`
+    const waitingSince = Date.now()
     const step = {
       state: 'scanned' as const,
-      hint: `请复制末尾以 AGH LINK 开头的指令，私聊发送给刚授权的钉钉机器人。 / In the bot's private chat, send the command at the end of this message, starting with AGH LINK. ${challenge}`,
+      hint: '请向刚授权的钉钉机器人发送一条普通私聊消息，完成绑定。 / Send a private text message to the DingTalk bot to finish linking.',
     }
     gateway = createRealGateway()
     gateway.setCredentials({ ...credentials, requireConnected: true })
     await gateway.start({
       onMessage(message) {
         if (lifetime.aborted || transportLost || completed || Date.now() >= expiresAt ||
-            message.conversationType !== '1' || message.msgtype !== 'text' ||
-            message.text?.content?.trim() !== challenge) return
+            message.conversationType !== '1' || message.msgtype !== 'text') return
+        const event = toEvent(message, '', [])
+        const text = event.text.trim()
+        if (!text || bindingChallenge.test(text) || Date.parse(event.at) < waitingSince) return
         const ownerCredentials = {
           ...credentials,
           robotCode: message.robotCode ?? '',
-          ownerUserId: message.senderStaffId,
-          ownerChatId: message.conversationId,
+          ownerUserId: event.sender.userId,
+          ownerChatId: event.chat.id,
+          bindingMessageId: event.messageId,
         }
         const owner = dingtalkOwner(ownerCredentials)
         if (!owner) return

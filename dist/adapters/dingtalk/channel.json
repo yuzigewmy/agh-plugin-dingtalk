@@ -1,7 +1,7 @@
 {
   "id": "dingtalk",
   "displayName": "钉钉",
-  "version": "0.3.9",
+  "version": "0.3.10",
   "connection": {
     "modes": [
       "stream"
@@ -26,7 +26,8 @@
       "robotCode",
       "agentId",
       "ownerUserId",
-      "ownerChatId"
+      "ownerChatId",
+      "bindingMessageId"
     ],
     "exposes": [
       "staffId",
@@ -48,7 +49,8 @@
       "clientSecret",
       "robotCode",
       "ownerUserId",
-      "ownerChatId"
+      "ownerChatId",
+      "bindingMessageId"
     ]
   },
   "limits": {

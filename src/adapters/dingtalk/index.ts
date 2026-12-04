@@ -185,7 +185,8 @@ export class DingtalkAdapter implements ChannelAdapter {
     if (this.closed || epoch !== this.connectionEpoch) return
     if (this.owner && (
       message.conversationType !== '1' || message.conversationId !== this.owner.chatId ||
-      message.senderStaffId !== this.owner.userId || message.robotCode !== this.owner.robotCode
+      message.senderStaffId !== this.owner.userId || message.robotCode !== this.owner.robotCode ||
+      message.msgId === this.owner.bindingMessageId
     )) return
     if (message.msgtype === 'text' && typeof message.text?.content === 'string' &&
         bindingChallenge.test(message.text.content.trim())) return

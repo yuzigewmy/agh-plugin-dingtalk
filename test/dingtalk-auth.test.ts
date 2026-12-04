@@ -26,8 +26,9 @@ vi.mock('dingtalk-stream', () => ({ DWClient: class {
 const proofMessage: RawRobotMessage = {
   msgId: 'ding-msg-1', conversationType: '1', conversationId: 'ding-dm-1',
   senderStaffId: 'staff-owner', robotCode: 'verified-bot', msgtype: 'text',
-  text: { content: 'test' }, createAt: 1,
+  text: { content: 'Hello, bot' }, createAt: 1,
 }
+const retiredChallenge = `AGH LINK ${'a'.repeat(32)}`
 
 const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
 const scanUrl = 'https://open-dev.dingtalk.com/page/cli?user_code=scan-code'
@@ -71,7 +72,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('requires a one-time private DM proof, then discovers and routes only the verified DM', async () => {
+it('binds on the first fresh private text and routes only subsequent messages in the verified DM', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   const registration = installRegistration()
   const { signal } = new AbortController()
@@ -85,21 +86,33 @@ it('requires a one-time private DM proof, then discovers and routes only the ver
   vi.setSystemTime(Date.now() + 3000)
   const step = await flow.next(signal)
   expect(step).toMatchObject({ state: 'scanned' })
-  expect(JSON.stringify(step)).not.toContain('app-secret')
-  const challenge = step.state === 'scanned' ? step.hint?.match(/AGH LINK [0-9a-f]{32}/)?.[0] : undefined
-  expect(challenge).toBeDefined()
+  expect(JSON.stringify(step)).not.toMatch(/app-secret|AGH LINK/)
   const temporary = streams[0]!
-  await temporary.emit({ ...proofMessage, text: { content: 'the first DM cannot claim the bot' } })
-  await temporary.emit({ ...proofMessage, conversationType: '2', text: { content: challenge! } })
-  expect(await flow.next(signal)).toEqual(step)
-  await temporary.emit({ ...proofMessage, text: { content: challenge! } })
-  await temporary.emit({ ...proofMessage, senderStaffId: 'other-staff', text: { content: challenge! } })
+  const first = { ...proofMessage, createAt: Date.now() }
+  for (const ignored of [
+    { ...first, createAt: Date.now() - 1 },
+    { ...first, createAt: 'invalid timestamp' },
+    { ...first, conversationType: '2' as const },
+    { ...first, msgtype: 'picture' as const },
+    { ...first, text: { content: '  ' } },
+    { ...first, text: { content: retiredChallenge } },
+    { ...first, robotCode: undefined },
+    { ...first, msgId: '' },
+  ]) {
+    await temporary.emit(ignored)
+    expect(await flow.next(signal)).toEqual(step)
+  }
+  await temporary.emit({ ...first, createAt: String(first.createAt) })
+  await temporary.emit({ ...first, senderStaffId: 'other-staff', msgId: 'later' })
   const completed = await flow.next(signal)
   expect(temporary.connected).toBe(false)
   expect(completed).toMatchObject({ state: 'completed', accountMeta: { accountId: expect.stringMatching(/^[0-9a-f]{64}$/) } })
   if (completed.state !== 'completed') throw new Error('expected completion')
   const accountId = completed.accountMeta?.accountId
-  expect(JSON.stringify(completed.credentials)).not.toContain(challenge)
+  expect(completed.credentials).toMatchObject({
+    ownerUserId: first.senderStaffId, ownerChatId: first.conversationId, bindingMessageId: first.msgId,
+  })
+  expect(JSON.stringify(completed.credentials)).not.toContain(first.text?.content)
   const accountKey = dingtalkProvider.credentialAccountKey!(completed.credentials)
   expect(accountKey).toMatch(/^[0-9a-f]{64}$/)
   expect(dingtalkProvider.credentialAccountKey!({ ...completed.credentials, clientSecret: 'rotated' })).toBe(accountKey)
@@ -126,18 +139,22 @@ it('requires a one-time private DM proof, then discovers and routes only the ver
     await live.emit({ ...proofMessage, conversationId: 'other-chat' })
     await live.emit({ ...proofMessage, conversationType: '2' })
     await live.emit({ ...proofMessage, robotCode: 'other-bot' })
-    await live.emit({ ...proofMessage, text: { content: challenge! } })
-    await live.emit(proofMessage)
+    await live.emit({ ...first, msgId: 'old-challenge', text: { content: retiredChallenge } })
+    await live.emit(first)
+    await live.emit({ ...first, msgId: 'next-message', text: { content: 'What can you do?' } })
     await vi.waitFor(() => expect(onEvent).toHaveBeenCalledTimes(1))
-    expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ accountId }))
+    expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ accountId, messageId: 'next-message' }))
     expect(adapter.toSession(onEvent.mock.calls[0]![0], { tenant: 'tenant', agent: 'agent' })).toMatchObject({
       sessionKey: 'agnes:tenant:agent:dingtalk:dm:ding-dm-1',
-      content: [{ type: 'text', text: 'test' }],
+      content: [{ type: 'text', text: 'What can you do?' }],
     })
   } finally { await adapter.disconnect() }
 
+  const legacyCredentials = { ...completed.credentials }
+  delete legacyCredentials.bindingMessageId
+  expect(dingtalkProvider.credentialAccountKey!(legacyCredentials)).toBe(accountKey)
   const restored = await dingtalkProvider.create({ config: null })
-  await restored.connect({ credentials: { ...completed.credentials, clientSecret: 'rotated' }, signal, log, onEvent, onStateChange })
+  await restored.connect({ credentials: { ...legacyCredentials, clientSecret: 'rotated' }, signal, log, onEvent, onStateChange })
   expect(onStateChange).toHaveBeenLastCalledWith({ status: 'connected', accountId })
   await restored.disconnect()
 
@@ -148,7 +165,7 @@ it('requires a one-time private DM proof, then discovers and routes only the ver
   })
   expect(onStateChange).toHaveBeenLastCalledWith({ status: 'connected', accountId: expect.not.stringContaining(accountId!) })
   await changed.disconnect()
-  expect(JSON.stringify(Object.values(log).flatMap(writer => writer.mock.calls))).not.toMatch(/AGH LINK|app-secret/)
+  expect(JSON.stringify(Object.values(log).flatMap(writer => writer.mock.calls))).not.toMatch(/AGH LINK|app-secret|Hello, bot/)
 })
 
 it('rejects an untrusted QR URL without starting a temporary Stream', async () => {
@@ -160,7 +177,7 @@ it('rejects an untrusted QR URL without starting a temporary Stream', async () =
   expect(streams).toHaveLength(0)
 })
 
-it.each(['cancel', 'expire'] as const)('ignores late proof and closes the temporary Stream on %s', async (end) => {
+it.each(['cancel', 'expire'] as const)('ignores a late private text and closes the temporary Stream on %s', async (end) => {
   vi.useFakeTimers({ toFake: ['Date'] })
   const { signal } = new AbortController()
   const registration = installRegistration()
@@ -172,8 +189,7 @@ it.each(['cancel', 'expire'] as const)('ignores late proof and closes the tempor
   expect(step).toMatchObject({ state: 'scanned' })
   if (end === 'cancel') await flow.cancel!()
   else vi.setSystemTime(Date.now() + 120_000)
-  const challenge = step.state === 'scanned' ? step.hint?.match(/AGH LINK [0-9a-f]{32}/)?.[0] : undefined
-  await streams[0]!.emit({ ...proofMessage, text: { content: challenge! } })
+  await streams[0]!.emit({ ...proofMessage, createAt: Date.now() })
   expect(await flow.next(signal)).toMatchObject({ state: 'expired' })
   expect(streams[0]?.connected).toBe(false)
 })

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 export const bindingChallenge = /^AGH LINK [a-f0-9]{32}$/
 
 export function dingtalkOwner(credentials: Record<string, string>) {
-  const { clientId, robotCode, ownerUserId, ownerChatId } = credentials
+  const { clientId, robotCode, ownerUserId, ownerChatId, bindingMessageId } = credentials
   if (
     typeof clientId !== 'string' || !clientId.trim() ||
     typeof robotCode !== 'string' || !/^[A-Za-z0-9._-]{1,128}$/.test(robotCode) ||
@@ -13,7 +13,7 @@ export function dingtalkOwner(credentials: Record<string, string>) {
   const accountId = createHash('sha256')
     .update(JSON.stringify([clientId, robotCode, ownerUserId, ownerChatId]))
     .digest('hex')
-  return { robotCode, userId: ownerUserId, chatId: ownerChatId, accountId }
+  return { robotCode, userId: ownerUserId, chatId: ownerChatId, accountId, bindingMessageId }
 }
 
 export function credentialAccountKey(credentials: Record<string, string>): string | undefined {

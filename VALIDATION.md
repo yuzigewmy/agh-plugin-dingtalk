@@ -21,3 +21,9 @@ Windows x64, Node v24.20.0 and pnpm 10.34.5, through the Harness fixed toolchain
 - Tested on macOS using Node v24.20.0 against the AGH Extension API 5.26.0 public contracts. `npm run prepareSdk`, `npm run typecheck`, `npm test`, `npm run build`, `node --check dist/index.mjs`, and `npm pack --dry-run` passed.
 - 9 files and 94 tests cover existing behavior and the new QR flow. The new flow exercises the real gateway with a simulated official registration API and SDK transport. It covers one-time private-chat verification, scope isolation, secret rotation, cancellation, expiry, and SDK startup that resolves without connecting.
 - Live verification requires a DingTalk account allowed to register a Stream bot. Confirm that the vendor returns the same app when reauthorizing it and that the private-chat challenge arrives during that workflow.
+
+## First private message binding 0.3.10
+
+- Node v24.20.0 on macOS. Typecheck, 94 tests in nine files, build, bundled-provider validation, and packaging dry run passed.
+- The simulated Stream verifies the first fresh private text, disregards expired callbacks and the previous release's link command, and treats both documented millisecond timestamp representations consistently. The test covers excluding the binding message from subsequent delivery and preserving the previous account identity on reconnect.
+- Live DingTalk QR and messaging were outside this test run.

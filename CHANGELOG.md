@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.10
+
+- Finish DingTalk QR binding on the first fresh private text received by the authorized bot.
+- Consume the binding message and suppress replay of its message ID. Preserve verified account identity and the existing recipient scope during upgrades and reauthorization.
+
 ## 0.3.9
 
 - Add DingTalk QR registration followed by a single-use verification message in the bot's private chat.

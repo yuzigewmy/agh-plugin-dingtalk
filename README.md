@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 ![DingTalk](assets/dingtalk.png)
 
-`@agnes/channel-dingtalk` **0.3.9**. DingTalk Stream channel using the AGH channel bridge.
+`@agnes/channel-dingtalk` **0.3.10**. DingTalk Stream channel using the AGH channel bridge.
 
 ## Requirements
 
@@ -15,7 +15,7 @@ AGH contract version >=0.1.0 **with verified channel binding and Extension API ^
 Once listed, install through **Plugins → Market** and review its permissions. You can also inspect and install this release directly:
 
 ```sh
-agh plugins add git:https://github.com/yuzigewmy/agh-plugin-dingtalk.git#v0.3.9
+agh plugins add git:https://github.com/yuzigewmy/agh-plugin-dingtalk.git#v0.3.10
 ```
 
 Tags resolve to immutable Git commits. Release commits include the complete `dist/` runtime, local icon and third-party notices; consumers do not need npm install or a sibling AGH checkout. A `.tgz` archive can also be installed from **Plugins → Add plugin**. Inspect the requested network, credential, storage and managed-service capabilities before trusting and enabling it.
@@ -23,10 +23,10 @@ Tags resolve to immutable Git commits. Release commits include the complete `dis
 ## Bind a bot
 
 1. Open **Plugins → Channels → DingTalk**, choose **Bind bot**, and approve in AGH.
-2. Scan the QR code in DingTalk and complete the registration. Copy the `AGH LINK` command shown in AGH and send it in a private chat with the new bot.
+2. Scan the QR code in DingTalk and complete the registration. When AGH asks for a message, send a private text to the bot from the DingTalk account you want to connect.
 3. Once the bot is bound, choose **Enter conversation** on its card. Subsequent messages in that private chat synchronize with the AGH conversation.
 
-The verification message is consumed during binding. The host saves the app credentials and the verified private chat in its credential store. The binding can continue using the current conversation if DingTalk reauthorizes the same app for the same chat.
+For a new binding, the first private text received during setup selects the chat and is consumed by binding. The host saves the app credentials and the verified private chat in its credential store. The binding can continue using the current conversation if DingTalk reauthorizes the same app for the same chat.
 
 Existing managed connections can continue using saved app credentials and an optional card template. See the [Chinese guide](README.zh-CN.md) for provisioning, attachment limits and recovery.
 

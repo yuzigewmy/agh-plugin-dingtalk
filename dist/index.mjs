@@ -2340,7 +2340,7 @@ var require_websocket = __commonJS({
     var http3 = __require("http");
     var net = __require("net");
     var tls = __require("tls");
-    var { randomBytes: randomBytes2, createHash: createHash4 } = __require("crypto");
+    var { randomBytes, createHash: createHash4 } = __require("crypto");
     var { Duplex, Readable: Readable2 } = __require("stream");
     var { URL: URL2 } = __require("url");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -2891,7 +2891,7 @@ var require_websocket = __commonJS({
         }
       }
       const defaultPort = isSecure ? 443 : 80;
-      const key = randomBytes2(16).toString("base64");
+      const key = randomBytes(16).toString("base64");
       const request = isSecure ? https2.request : http3.request;
       const protocolSet = /* @__PURE__ */ new Set();
       let perMessageDeflate;
@@ -23368,7 +23368,7 @@ import { fileURLToPath } from "node:url";
 var channel_default = {
   id: "dingtalk",
   displayName: "\u9489\u9489",
-  version: "0.3.9",
+  version: "0.3.10",
   connection: {
     modes: [
       "stream"
@@ -23393,7 +23393,8 @@ var channel_default = {
       "robotCode",
       "agentId",
       "ownerUserId",
-      "ownerChatId"
+      "ownerChatId",
+      "bindingMessageId"
     ],
     exposes: [
       "staffId",
@@ -23415,7 +23416,8 @@ var channel_default = {
       "clientSecret",
       "robotCode",
       "ownerUserId",
-      "ownerChatId"
+      "ownerChatId",
+      "bindingMessageId"
     ]
   },
   limits: {
@@ -23445,18 +23447,213 @@ var channel_default = {
   icon: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABAAAAAQACAYAAAB/HSuDAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAOdEVYdFNvZnR3YXJlAEZpZ21hnrGWYwAASM9JREFUeAHt3TuM3eeZJ+hXbi+wYGIaUNBOKBlOuEHDFJPpBQoQlRQ6cylYYMCEJMBgNqGKQAeKxKIjBQJ4CRwREJkQuxHL2WwlIgEG7YSi0Ak3MCQx2Q0ESE6EHnTA4avjI5FUFatO1f/yXZ4HIErt8fgiyYfn/X3v5Y049+xZAAAAAE37RQAAAADNEwAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0AEBAAAAAHRAAAAAAAAdEAAAAABABwQAAAAA0IFfBkDFzpyM2Dgd8e7zn2+/GXH82OIf/+qbxa8vnkZsP4q4/yQAAKBrb8S5Z88CoDKb6xEfrC+K/oPIMODqdsTthwEAAF0SAABVOXUi4tOLi5+HkUHA5buLrgAAAOiJAACoRr76Xzsbg7i+swgCAACgF5YAAlW4sjFc8Z8yTPjyk4OPEAAAQO0EAEDxsvjf2ojBZfH/2YdCAAAA+iAAAIo2VvG/JAQAAKAXAgCgWNmmP2bxvyQEAACgBwIAoEhZjF+ZoPh/8d/v3qWI48cCAACaJAAAipQv8lMX43lacMrQAQAApiQAAIqTRfhc7fg5dnBuLQAAoDkCAKAoWfhnET6n62ftAwAAoD0CAKAoufRv7jn8/Pf/9GIAAEBTBABAMfLVvZT2+zMn5+9EAACAIQkAgGJsFbaA79rZxWJAAABogQAAKEJJr/8vchoQAIBWCACAIpT2+r+UwYTTgAAAtEAAAMyu1Nf/pdwFsHE6AACgagIAYHalvv6/KK8COA0IAEDNBADA7N49GcVzGhAAgNoJAIBZnV+r52U9TwPaBwAAQK0EAMCsPliPquS4wpkKOhYAAOBVAgBgNllInzoR1clRAKcBAQCojQAAmM35gjf/v06OLNgHAABAbQQAwCxKP/23nzwLuFnZ+AIAAH0TAACzaGGO/trZOkcYAADokwAAmEVty//2cu+SfQAAANRBAABMLtv/W3k5z/8u2QkAAAClEwAAk8tTei3JZYb2AQAAUDoBADC5dxuY/3/VlQ37AAAAKJsAAJhULv/LtvnW5B4A+wAAACiZAACY1PmKT//txz4AAABKJgAAJvWH09E0+wAAACiVAACYzMbpPlrkswvAPgAAAEojAAAms9H46/+L7AMAAKA0AgBgMq23/78o9wFkCAAAAKUQAACTyO3/vb2I53/nPA8IAAAlEAAAk2h5+//rbG0sggAAAJibAACYxLsdF8GfXlyMBAAAwJwEAMDociN+zwWwfQAAAJRAAACMTgv8IgTJ84AAADAXAQAwup62/7/O5vriFwAAzEEAAIwqN//rAPhJXgXIbgAAAJiaAAAYleL/ZRmI5D6A3k4iAgAwPwEAMKoN7f8/YykgAABzEAAAo/q9dvddZWdEjgMAAMBUBADAaPKl27z73raeBwDn1gIAACYhAABGo/jf3/Wzi6AEAADGJgAARmP+f3+5DPCzDy0FBABgfAIAYDTm/w/GUkAAAKYgAABGkS/aRgAOzlJAAADGJgAARqH4X52lgAAAjEkAAIwiX7RZXS4FFJ4AADAGAQAwincFAIeSoxO5D8BlAAAAhiYAAEbhFfvwLAUEAGAMAgBgcFnAOmt3NBmgXDsbAAAwGAEAMDiv/8PYXF/8AgCAIQgAgMEJAIaTXQAWKgIAMAQBADA4AcCwLAUEAGAIAgBgcG8pVgeV+xQ++9BeBQAAjkYAAAxOB8DwXAYAAOCoBADAoBT/48ldAC4DAABwWAIAYFBm1cflMgAAAIclAAAGpQNgfNkFsHE6AABgJQIAYFACgGl8elG3BQAAqxEAAINyAWAay8sAQgAAAA5KAAAMSkE6neVlAOcBAQA4CAEAMJgsRBWj08qRC5cBAAA4CAEAMBjz//M4vxZxZSMAAOC1BADAYLz+z2drw3lAAABeTwAADMb8/7ycBwQA4HUEAMBgBADzy/OARjEAANiNAAAYjABgfjmGkZcB/LUAAOBVAgBgML+yA6AIWfx/9qGdDAAAvEwAAAzmt16di7EMAQAAYEkAAAxGB0BZchdA7gQAAIAkAAAGo+W8POfXIq5sBAAACACAYVg6V66tDSEAAAACAGAgXv/LliHAubUAAKBjAgBgEAKA8t2+uNgLAABAnwQAwCAEAHXIywDGNQAA+iQAAAYhAKhD/nUSAgAA9EkAAAxCAFCPLP6FAAAA/REAAIMQANQli/97l/x1AwDoiQAAoFO5EDBDAAAA+iAAAAbhJblOZ05GfHoxAADogAAAGIQAoF7n1yKubAQAAI0TAAAQWxtCAACA1gkAAPiBEAAAoG0CAAB+lCHAubUAAKBBAgBgEG+5Kd+M2xeFAAAALRIAAPAz188uzgQCANAOAQAAP5NXHT77UAgAANASAQAAu8oQ4N6liLeNdwAANEEAAMCesvjPTgAhAABA/QQAwCD+9n3QKCEAAEAbBADAIL4TADRNCAAAUD8BAAAHsgwBcjcAAAD1EQAAcGBCAACAegkAAFhJngYUAgAA1EcAAAzCDoC+CAEAAOojAAAGIQDoT4YA184GAACVEAAAcGjn1yI+vRgAAFRAAAAMQgdAv4QAAAB1EAAAgxAA9E0IAABQPgEAAIMQAgAAlE0AAAziq28CfggBrmwEAAAFEgAAgzACwNLWhhAAAKBEAgBgEAIAXiQEAAAojwAAGIQAgFcJAQAAyiIAAAaRAYAQgFcJAQAAyiEAAAbzNwEAuxACAACUQQAADOZbAQB7EAIAAMxPAAAM5munAHkNIQAAwLwEAMBg7ABgP0IAAID5CACAwXylA4ADyBDg04sBAMDEBADAYAQAHNT5NSEAAMDUBADAYIwAsAohAADAtAQAwGAePw1YiRAAAGA6AgBgMEYAOAwhAADANAQAwKCcAuQwMgT4/I8Rx48FAAAjEQAAg/rWHgAO6dSJiM8+FAIAAIxFAAAM6gt7ADgCIQAAwHgEAMCg7AHgqDIEyHGAt98MAAAGJAAABiUAYAhZ/GcngBAAAGA4AgBgUE4BMhQhAADAsAQAwKB0ADAkIQAAwHAEAMCgvvveKUCGJQQAABiGAAAYnDEAhpbFfy4GzAWBAAAcjgAAGJwxAMaQpwGzE2DjdAAAcAgCAGBwOgAYS4YA9y5FnFsLAABWJAAABicAYGy3L0Zc2QgAAFYgAAAGZwSAKWxtCAEAAFYhAAAG5xIAUxECAAAcnAAAGMX9JwGTyBDg2tkAAGAfAgBgFPYAMKXN9cVywFwSCADA7gQAwCgEAEwtzwPmmUAhAADA7gQAwCgEAMzh1ImIz/8Y8fabAQDAKwQAwCgsAmQuWfxnJ4AQAADgZQIAYDQWATKXZQiQHQEAACwIAIDRGANgTssQIHcDAAAgAABGpAOAueVCwLwOkFcCAAB6JwAARpMdALkLAOZ27WzElY0AAOiaAAAYlTEASrG1IQQAAPomAABG9cAYAAXJEODTi4vRAACA3ggAgFHZA0Bpzq85EwgA9EkAAIzKCAAlyvOAQgAAoDcCAGBUuQRQFwAlWp4JFAIAAL0QAACj+0IXAIXK4v/zP0ZsnA4AgOYJAIDRbT8KKFYuBLx3yYUAAKB9AgBgdLkHIEcBoGTOBAIArRMAAKPL4t8yQGqwPBMIANAiAQAwiT8bA6ASeSYw9wJYDggAtEYAAExCBwA1cSYQAGiRAACYRJ4CtAeAmizPBGYYAADQAgEAMBljANRmeSZwcz0AAKonAAAmk10AUKNrZ10IAADqJwAAJrOtA4CK5YWADAKOHwsAgCoJAIDJ5A4AXQDULEcBLAcEAGolAAAmZQ8AtXMhAAColQAAmJQxAFqwXA64cToAAKohAAAm9dU3EV9/E1C93AVw75LlgABAPQQAwOR0AdCS5XJAAIDSCQCAyQkAaE0uB8yRAHsBAICSCQCAyeUlgLwIAC2xHBAAKJ0AAJjFnYcBzbEcEAAomQAAmIUxAFplOSAAUCoBADALYwC0znJAAKA0AgBgNsYAaF0uB/zyE3sBAIAyCACA2RgDoAdZ/OdywFwSCAAwJwEAMBtjAPRiuRwwOwIAAOYiAABmdWMnoBu5E8ByQABgLgIAYFbZBQA9yeWAORJgLwAAMDUBADCrDACEAPTmzEkhAAAwPQEAMLs/WwZIh+wFAACmJgAAZnfbOUA6dfyYvQAAwHQEAMDs8hKAMQB6Zi8AADAFAQBQhKvbAV2zFwAAGJsAAChCdgBkJwD0zF4AAGBMAgCgGDd2ArpnLwAAMBYBAFCMbdcA4Ee5FyC7AYwEAABDEQAAxXj81DJAeNGpE4u9APkTAOCoBABAUYwBwMuWewGMBAAARyUAAIpiGSDsLkcCcjdA7ggAADgMAQBQlCz+dQHA7vI6gL0AAMBhCQCA4lwXAMCeliMB59cCAGAlAgCgONkFYBkg7C3HAD69aC8AALAaAQBQpKvbAezDqUAAYBUCAKBI2QGgCwD2tzwVeOZkAAC8lgAAKNafHwVwANkBkCGAkQAA4HUEAECxbj90EhBWkSMB9y4ZCQAAdicAAIrlJCCsbuP0ohtACAAAvEoAABQtTwLqAoDVZPH/5SdGAgCAlwkAgKJl8W8XABxOjgTkuUDdAABAEgAAxctdAMDhnF8zEgAALAgAgOI5CQhHYyQAAEgCAKAKV7cDOCIjAQDQNwEAUAVdADAMIwEA0C8BAFANXQAwDCMBANAnAQBQDV0AMCwjAQDQFwEAUBVdADCs5UjAqRMBADROAABURRcADC87AD7/o5EAAGidAACoji4AGEeOBFgQCADtEgAA1dEFAOM5c3IRAmycDgCgMQIAoEq6AGA82QFw75KRAABojQAAqJIuABhfjgTkuUAjAQDQBgEAUC1dADC+5YLAvBYAANRNAABUSxcATOP4sYhPLy5+5R8DAHUSAABV0wUA08kugOwGMBIAAHUSAABV0wUA08riP/cCWBAIAPURAADV0wUA08sFgXkuUDcAANRDAABULzsA7jwMYGJnTi5CAAsCAaAOAgCgCVvbEd99H8DEsgMglwNeO2tBIACUTgAANOGrbyJu7AQwk811CwIBoHQCAKAZ13d0AcCcLAgEgLIJAIBmZPFvISDMLxcE6gYAgPIIAICmZBfA46cBzOzUiUUIYEEgAJRDAAA05/LdAAqQSwFzQWD+0g0AAPMTAADNybOA+QsoQ3YB5LnAPBsIAMxHAAA06cItCwGhJNkBkCGABYEAMB8BANAkZwGhTLkgMC8FGAkAgOkJAIBm5ULADAKAsjgXCADzEAAAzcoRgBwFAMqkGwAApiUAAJpmISCULYv/PBe4uR4AwMgEAEDzLASEsuW5wGtnnQsEgLEJAIDmWQgIdVieC8yfAMDw3ohzz54FQAeyzfjUiQAqcPthxNVtizwBYEg6AIBuXL4bQCV0AwDA8P4hTm1tBUAH8iXx18ci/vl3AVQgdwNsnF78/MtfI/7jPwMAOAIjAEBXspDIUQCLxqAuGeDlQk9XPQDg8IwAAF3JawBZRAB1ydAuRwLyWgAAcDgCAKA7+YLoKgDUaXM94stPdPEAwGEIAIAubdkuDtXK4j9DgCsbAQCsQAAAdMkoANRva0M3AACsQgAAdMsoANRPNwAAHJwrAMBK8sv2mZMRp05E/OrYT//4198sCuraNnS7CgDtyLGe9z423gMAexEAAPvKIvmD9cU97iz8Xydb67cfRVytaMY+A43cLg60IXd85GcQAPAyAQDwWrlxO1trjx9b/f9vTV/Cr59dhBxAG3QDAMDPCQCAXWXBf+/S4nX8KLIbIJftZWdAyfK/b3YB7NfhANRFNwAA/EQAAPxMzsNnMTzUXPzjp4uXuNJDgPzvm/sADtPtAJRLNwAALLgCALxk6OI/5at6/muWXlhnceClENrjUgAALOgAAF6SL+BjtcHX0gmQYcVRRx+AMmXQ9/7NxecRAPRGBwDwo3wdG3MGvpZOgCwOtApDm5ajPtfOGvcBoD8CAOAH+aV4a4L22AwB8ot3ybJDIRcXAu3KCycZBOj2AaAn/xCntrYC6N6nFyNO/iYmkSFABg5/fhTFyg6AN0JxAC3LDoDza4vPoy+elj+eBABHpQMA+OHL78bpmFR+6c7QoWR5Puz+kwAal59HOZ6UPwGgZQIAYJLW/93UEALkKIB9ANC+DELz8yh/DXkFBQBKIgAA4g8Tv/6/qPQQIIt/+wCgH7oBAGiZAAA6lzPuc2/CLj0EyDGAy3cD6IRuAABaJQCAzpWy5K70EOD6TsSdhwF0JD+X8lJAXgwAgBYIAKBz7xa05b70EGDzrn0A0JvskMrTpV9+ohsAgPoJAKBzc7f/v2r54lbaf66UJ8Le+9ipMOhRFv8ZAlyZaWkqAAxBAACdO3UiipP/mXIJV4khQHYAvH8zgE7l1RTdAADUSgAAHSuxwF4qOQSwFBD6tuwGyNGAkj9HAeBVAgDoWOkvWCWHALkU8MZOAB3L5YA5suRkIAC1EABAx2p4uSo5BMilgI+fBtAxJwMBqIkAADpWS+tqySFA7gNwGQDILoD8nNINAEDJBADQsZpmVzMEyFbb0l7Ysvh3GQBIy26ADAJ0AwBQIgEAdKy2L6j5n7fEL9YuAwAvOnPSyUAAyiQAAKpSagjgMgDwquXJwBLPrQLQJwEAdKzWFtVSQ4C8DHB1OwB+lJ9TOb5kSSAAJRAAAFUqNQTY2nYeEPg5SwIBKIEAADr2VuWvUaWGAHkeMEcCAF60XBJ475JuAADmIQAAqrZsry1txtZ5QGAvG6ctCQRgHgIAoHp5zjA7AUoKAfIsYJ4HFAIAe7EkEICpCQCgY79tqAU1Q4DsBDhX0HxtFv8ZAmQYALAbSwIBmJIAAGjK7YtCAKA+lgQCMAUBANCcDAFKmq19/DTi8t0AeK3lksASl5sC0AYBAHTsV8eiWTlbW1IIcPuhEAA4mDMnLQkEYBz/EKe2tgLo0sf/RzQtv0SnB4Wc5Pu3v0a8ET/95wJ4nfysyJGAv32/6CQCgKMSAEDHtjp4Xcov0Lkg8P/59yjC/SdCAODg8vMrzwbmSMAXT+0TAeBojAAAzdtcj7h3afFFugRb2xF3HgbAgWUnQF4LyM8zADisN+Lcs2cBdOnZ7ehKttCWtJE/Q4l82QNYxfK6SP4EgFXoAAC6cerE4gWtlO3aF26Z6wVWl59huSQwLwa4FgDAKgQAQFfyy3IpJ7ayEyFf8YQAwGHkWEB+nuVPADgIAQDQnWUIkB0Bc8sQ4P2bWnmBw8nPs+wEyI4A3QAA7EcAAHRpGQKUMINvnhc4quVYwLWzggAA9iYAALqVVwFyEd+VAs4hCgGAIeSVAGMBAOxFAAAdc096YWtDCAC0YzkWkAGnbgAAXiQAgI79TQDwowwBsnV2bkIAYCg54pRjARlwZscTAAgAAP5u2To79xdlIQAwpAw48wSqsQAABAAALzhzcvFFee622Sz+8zqAMQ1gCMYCAEgCAOjYt4rLXS0vBMz9Jfnx00UngBAAGIqxAIC+CQCgYwrLvWXxn50Ac58JFAIAYzAWANAnAQDAHko5EygEAMZgLACgPwIA6NjXlswdSAlnApchgMWAwNCMBQD0QwAAcAAZAuQr2ZxfjoUAwJiMBQC0TwAAHdNSvpp8JZv7QoATgcCYlmMBJVxDAWB4AgDomABgdcsLAadOxGyEAMDY8jMuxwKunRUEALREAAAdU0AezvJCwOZ6zEYIAEwhP+cy9DQWANAGAQDAIeXL2JzLAYUAwBSWYwHZEaAbAKBuAgDomMLx6OZeDrgMAXJBIMCYsvjPECDDAEEAQJ0EANAxAcAw5l4OKAQAppTjADkWMOcYFACHIwCAjlkCOJzlcsAzJ2MW+dfynY8i7jwMgNHlZ16OQWVHQIagANRBAAAdy6JRCDCcZQgw516A87cibuwEwCTycy/HoIwFANThH+LU1lYA3fo/35tvfr1V2QWQf07/8teI//jPmNx///eIN2K+bgSgP3k2cDkS8OBJAFAoHQDQuS/tARhFfhGecy/A1nbE1e0AmFQuRs2xAGcDAcokAIDOfS0AGM1yJGCu+dgMAS7cCoBJLc8G5miAsQCAsggAoHMuAYxrOR87116A2w8XywH9dQamluGns4EAZREAQOcUhtPItti5XsPyPGCeCfTXGpjD8mygsQCA+QkAoHOuAEwnX8PyS/AcIUAW/xkCZBgAMLXlWEB2BFhQCjAfAQB0TkE4rfwSnF+Al9uyp5QhQI4DOBMIzGW5G8VYAMA8nAGEzmUHwNaMd+t79S//NN+pQGcCgbk5GwgwDx0AgEsAM5nzVGBeCLh8NwBm5WwgwLQEAIAxgBll8Z8hwBwjAdd3XAgA5rfcDzBXIArQEwEAoACcWY4CXDu7+JV/PCUXAoBS5FiAs4EA4xIAADoACjHXSIDlgEBJlmcDr9hPAzA4SwCBH16dzV+WIf9azLEYKxcRWg4IlCI/C/OzKH9v+tv3gmqAobwR5549C6Br+UXr2z8Fhbn9MOLq9vTt+fmlWwsuUJLtR4vFpcaVAI5GAAD8IAOAqefP2V9+2b1wK+L+xGeylre6hQBASeYKRgFaYQQA+MH//ruIk78JCvPieMaUIwHffb/YCfDr5//+//y7AChCLgrcOL0YV/q3vwYAK7IEEPiB15SyLW9lT/0iv3l30XabgQBACfJzMK+m5Gei/TUAqxEAAD+wYKl8+aU3v/BOvRn7+s7iSoCQCChJfibmvpJ7l4wrARyUHQDAD5bFJXXInQC5G2DKojzHEa4/f3U758UNKJD9AAD7swMA+EG2eOf5uf/1fwkqkIFNzsFOeR4rTwXmJu789/yXfwqAotgPALA/HQDAj3Lruxvw9Znj1cuVAKBk+XmYn4v5+QjAT+wAAH70hT0AVcolWFmMT7kMK79c//ZfF5cCAEqz3A8gqAR4mREA4Ef/+KtF+yT1yfn8/GuXX3QzyJlqa/9///eIr79ZtN7mfwaAkuRnYo63Tf3ZCFAqIwDAjywCbMMcra/L1zYjJECpsvjPqyb5+QjQKwEA8JJv/+QltxVz7AbY2pj+TCHAKuwHAHomAABecvuiM28tmasbwNwtULr8fHzvY2cDgb5YAgi85LFFgE1Ztubnr6kK8uWCQG22QMmWY29Tfj4CzE0HAPCSXOb2+R+DBs0x/6obAKjF1vPPxjsPdQQAbRMAAD9jD0Db5mh7tRsAqIH9AEDrjAAAP/PgSdCwZdvrtbPTBT35spZjAV7WgJItx6byM/K8fThAg/4hTm1tBcAL/vFXEf/yT0Hj/vl3Ef/1v0T87ftpdj/kCMKNnWw9cy4QKFuGoxunF4HAF08Xn18ALTACAPyMPQD9mfpkoN0AQE3mOKsKMAYBALArewD6lK36Uy4J3FyP+GBdEACUL4v/ZRAAUCsjAMCu/rffLDoB6Eu25ufc61RjAf/214g/P4r49TF/vwFly1B86s9IgKEJAIBdLecf6c/Us6/5r7/9PAT4+ptFCKDzBCjZ8jMyg4D8jDQWANTECACwq/yCk2MAMPVtbCcDgZrYDwDURAAA7CmXtNnWTpr6NnZ2H1w/G/EHXShAJQQBQA2MAAB7+u2bAgAWpm55zbGA/+svxgKAeuRnVX5O5qnT3G8CUCIBAPBaWfDBUhbi+ffEVPsBcsnWjZ3FF2phFFC6/Iz8l3+yKBAolxEA4LW++iTiLSfa2MOULa8ZOuR+gHNCKaAS+dn4/k1BAFAOHQDAa2XR9c+/C9jVsuU1X70ePIlRLa8F5NnAfGEzFgCULj+n/tt703VNAexHBwDwWtl2ncsAYT9TLwrMFtu8FvC2DhWgEhYFAnMTAAD7ynOAXls5qKmDgBwL+GDd36NAHfIzMnebXN8JgMkZAQD29ZtfGQPg4JYXA7J7JLf4j/3Sdf9JxP/9l4hfH1uMJACUzKJAYE46AIB9GQPgKCwKBNhbfjZeuLUIMwHGJgAADsQYAEc1ZRCQnQDXz0a863QgUAn7AYApGAEADsQYAEeVRfnm+jTbsP//vy2+TOcIQv77Cq+A0i0/I/Pz6v/9/1wMAMYhAAAO5D/+czGvCEc1ZRCQs7W5bEsQANQiw/bco2I/ADAGIwDAgX31ScRbTq4xsCnbXp0OBGqSAcD7N40FAMPRAQAcWL6enjFTzcB0BADs7h9/tfh8TA8sCQQGoAMAOLAslnIZIIxJRwDAz+Vn4nsf6wYAjkYAAKwkzwHqAmAKeRIrg4ApTmMJAoBabG0vPhsBDsMIALCSXEr0X/9LwOiyGM/CPJdh/Y//HHcZltEAoBYZwufn1F/+6lIAsDodAMBKsjD68hMFEtPLttd89coRgbHpCABKl5+JuSDQpQBgFToAgJXkOcDf/GpxpgimlKFTdgNkcZ6dKN99P97r14sdAb8+JggAypOfif/tvcUfWxAIHJQOAGBl2Xr4+R8DZjfVwsBsud3aiHjX/gugQNefB5aX7wbAvgQAwKFYBkhJMgi483D8hYHZCZBBwLm1AChKdi7lSIArAcDrCACAQ8niP0MAKMlUewIEAUCJnAoE9iMAAA7t2z9ZBkiZ8svv9qPFHP+YX4QzCMi9BB+s2xMAlEEIALyOAAA4tHwBzU3pULKpxgNcDgBKkQtSMwRwIQB4lQAAODQnAanJcjwgOwPGvJ2d4zGb6xF/OB0AsxECALsRAABHcv3sov0ZapFfijMEGPt6wHJPQAYBQjJgDkIA4FUCAOBILAOkZjkWkOMBYy4NzCAg/3diPACYQ4YA73xkJwCwIAAAjsxJQGqXX4wzDMilgWO+lOXCwBwPeNf/XoAJWQwILAkAgCPTBUBLMgDIICADgbG+LC/HAzII0BUATCE/z7ITYMwdKED5BADAIHQB0KKxLwjkboDsCjAeAEwhP8uyEwDolwAAGIQuAFqWL2d/fhRxfWe8roD831CeEjy3FgCjyc+xy3cD6JQAABiMLgB6sFwcONaIgKWBwNgyAMggAOiPAAAYjC4AepMjAtkZkGcFx6ArABiDywDQLwEAMChdAPRoeUVgrH0BugKAoeXC09wHYCkg9EUAAAxKFwC9G/ukoK4AYCj2AUB/BADA4HQBwMKYywOXXQGb6xG/PxEAh5JdAGNdOgHKIwAABqcLAH4uuwFyRCD3BQwdBpw6sQgC3j1pRABYTX4e5T4AowDQBwEAMApdALC3ZRiQr25DjwnkeIBdAcAqrm5HbG0H0AEBADAKXQBwMMsxgbwoMGQYcPuiPQHAwbgKAP0QAACj0QUAqxnymsDxYxFffrL4CbCf/MzJfQBA2wQAwGh0AcDhLcOA7A7IvQGH+td4HgC8ZRQAOCALAaF9AgBgVNqQYRgZAmQYkF/OD9qm++2fdAAAB6cLANonAABGpQ0Zhpdf0h88WYQCe+0NyGWAn14MgJXoAoC2CQCA0W1tLLaSA8N7cVRg+aV9eQlA8AasShcAtE0AAIwui5DP/+gsGQDUQBcAtOsXATCyPC90+W4AABXQtQftEgAAk9h+5DUBAGqQV3yMEEGbBADAZC7cCgCgApvrATRIAABMJpeVXd0OAKBwHwgAoEkCAGBS13cOfsMcAJhHjgDkKADQFgEAMKlcCGgUAADKd24tgMYIAIDJ5TLAXAoIAJRr47RlgNAaAQAwi+wCyG4AAKBMWfyfOhFAQwQAwCyy+LcQEADKll0AQDsEAMBsciFgjgMAAGWyBwDaIgAAZmUUAADKlWMAb78ZQCMEAMCs8iSgUQAAKJcxAGiHAACYXY4CuAoAAGX6vUWA0AwBAFCEHAXIbgAAoCxnTgbQCAEAUITcA5AhAABQltwBYA8AtEEAABQjLwLc2AkAoDCnjAFAEwQAQFG2tiMePw0AoCACAGiDAAAoSo4CvH/TaUAAKMlbRgCgCQIAoDhOAwJAWSwChDYIAIAi5WlA+wAAoAzHjwXQAAEAUKzcB+A0IADMLwMAlwCgfgIAoFi5B+C9j+0DAIAS6AKA+gkAgKJlB8CFWwEAzMwlAKifAAAo3vYjSwEBYG46AKB+AgCgCrkP4P6TAABmIgCA+gkAgGq8f9NSQACYy1uWAEL1BABANSwFBACAwxMAAFXJDoDsBAAApvVbHQBQPQEAUJ3cBXD5bgAAACsQAABVur7jMgAAAKxCAABUKy8D3HkYAMAELAGE+gkAgKqdvxXx+GkAAAD7EAAA1cvLAM4DAgDA6wkAgOotzwMKAQAAYG8CAKAJWfwLAQBgPF/7PRaqJwAAmrEMAbIjAAAAeJkAAGiKEAAAAHYnAACak1cBhAAAAPAyAQDQJCEAAAzrSzsAoHoCAKBZQgAAGM7f/H4K1RMAAE0TAgDAMPxeCvUTAADNEwIAwNH5fRTqJwAAuiAEAICjyd9LgboJAIBu5BeXdz5anAoEAFYjRIf6CQCArmTxn50AQgAAWI0OAKifAADojhAAAFaj+Ic2CACALi1DAF9oAGB/XwvNoQkCAKBbyxDgzsMAAF5DYA5tEAAAXcuFRudvRVzdDgBgD/efBNAAAQDAc1vbQgAA2IsOAGiDAADg7zIEeP+mM0cA8KIHT/zeCK0QAAC8YPtRxDsfuRAAAEte/6EdAgCAVyyXA5p3BIBFOA60QQAAsItlCGAvAAA9y98PBeLQDgEAwGvkXoALt8w+AtAnxT+0RQAAsI/bD+0FAKBPf9b+D00RAAAcQBb/GQLc2AkA6EL+3mf+H9oiAAA4oBwD2LwbcfmukQAA2qf9H9ojAABY0fUdIwEAtO/OwwAaIwAAOIQs/n/7r64EANAm2/+hTQIAgCPIKwF5LlA3AAAtEXBDmwQAAEeULyQZAmiVBKAVXv+hTQIAgAFkB8D5WxEXbukGAKBuef7W72XQJgEAwIDyS5NuAABqpv0f2iUAABjYshvAbgAAauP1H9omAAAYSc5PuhQAQE10sEHbBAAAI8tLARkE+FIFQMkePLH8D1onAACYgCWBAJRuS8caNE8AADChnK1cjgV8930AQBG8/kMf3ohzz54FAJN7+83nry0bEefWAgBmleG0DjVonw4AgJksxwLsBwBgTjb/Qz90AAAUIjsCbl+MePdkAMBkvP5DP3QAABQiv3yd+TjivY8Xs5gAMLYbO4p/6IkOAIBCnTm52BGgIwCAMWThn6GzAAD6oQMAoFC5jVlHAABjyYs0in/oiw4AoGnHj0WcX4v4/YnFH6evv1l84Xn8tK6TRzoCABhK/h74zkcBdEYAADQpi/0rz4vlzfXX//O++34RAvz50WILcg2cDwTgqCz+gz4JAIDmZIH82YeLn6vIL0LZDikIAKBl+Xvd1nYAHRIAAM3J4v/MEdrkBQEAtCp/j8vXf6BPAgCgKTnv/+nFGMQyCMgRgRraJJdBQO4IWLX7AYA+aP2HvgkAgKZ8/seIUydiUPlFKbsB7jysJwjIDojcgSAIAGBJ6z8gAACakcXul5/EaLL4z26Ams4mZUeEIAAArf9AEgAAzdg4HXHvUkwiOwJqCgKcEATom9Z/IP0iABoxdOv/6+TLenYb5L6BGl7Xs3PhzMeLL4B3KlluCMAwagqsgXHpAACacfvifJvwl6MB+bMG9gQA9OHB3wNggCQAAJqxfSniD6djVrWdEEwZBGyuz//nDoBh5e9J733s9R/4iREAgAHla3qOBeR4QI4J1DIesHFzMR6gTRSgHZfv+kwHXqYDAGjGnCMAe6nxckDKhYr5q7Q/nwAcjJN/wG4EAEAzSgwAXpRjAbmAr5Y9AWm5KyBHBH4/4ZJFAA7v8dOIdz4KgJ8RAADNyDN3udSudPnF7MZOXXsCUoYBy1OCFgcClMncP/A6AgCgGTlzn/P3tah1PCBlV0D++RYGAJQlX/4zaAbYjQAAaEbOrN+7FFWqcTxgSRgAUIZc+nd9JwD2JAAAmpHFZ27fr9nyjGAGATW2b2YYkEFMnhQUBgBMx9I/4CAEAEAzjh+L+PZP0YyauwLSqRM/BQLZHQDAOB48/33izMcBsC8BANCUrz6JeKuxl+fauwJShjMvhgG6AwCGYekfsAoBANCU7UuL9vNWbT9adAXkz5otzwtmIJDnBQUCAKtT/AOrEgAATbl+NuKD9Wje8oJAnhNsYdtzjgssRwbyZ4YCAOztu+8Xxb+N/8AqBABAU2o7BTiEDAMyCMiugFZegZYjA8tQIAOB/McAWLhwa7ErBmAVAgCgKS1cAjiK7ApYLg5srSX01ImfRgeWXQJCAaBHNv4DhyUAAJqTlwAUhm2HAUv513k5PpDhgGAAaJ3iHzgKAQDQnNYXAR5GD2HAi14NBpa/8kKEcAColeIfOCoBANCczfWIa2eDPeTCqLwZnbOjPS6PWoYDu/0UEAClyhD3/K0AOBIBANCcLOY+/2NwAMtrAn9+tPiZW6X5qWMgw4BXf7746y3nC4EJ5JLX928GwJEJAIAm2QNwOMswIDsD8o/Z36uhwKu/MpAykgIcVn4e57k/AS0wBAEA0KTbFyPOrQVHkF82MwTIcYH86db04WX3QI6mfLAeAAem+AeGJgAAmnT+efH/6cVgQC8GAjoEDmdrI+LKRgDsS/EPjEEAADQpW69zDIBxZQjwxdOfrgvoEtif8RRgP4p/YCwCAKBZn30YceZkMKH8sppfXIUCe/P3JfA6+bmZxX8PJ1uB6QkAgGY5B1iO5YWBB38PBXoOBr78ZLETAOBVin9gbAIAoFnGAMqXIUAGA9kxsAwGlr9aa33Nvx8zkDpvOSWwC8U/MAUBANA07db1ygBgGQTkz6+/efkfW/4q/ctyvvZvnF5cAPDyD+xG8Q9M5ZcB0LC8aS8AqFO+mJ86cfB//ovBQHrxj79+5Uv1i/9vq/zneXV531tv/vz//cV/noIf2I/iH5iSDgCgaVmI5cy1resAlEbxD0ztFwHQsOXiOQAoieIfmIMAAGje9Z0AgGIo/oG5CACA5i1P0AHA3BT/wJwEAEAXbugCAGBmin9gbgIAoAs5BqALAIC55O9B799U/APzEgAAXcgvXnceBgBMLn8Pypf/x08DYFYCAKAb248CACal+AdKIgAAupHLAO87CQjARBT/QGkEAEBXrm4HAExC8Q+URgAAdEUXAABTuHBL8Q+URwAAdEcXAABjyuL/tsWzQIEEAEB3dAEAMBbFP1AyAQDQJV0AAAxN8Q+UTgAAdEkXAABDUvwDNRAAAN3SBQDAEPL3E8U/UAMBANAtXQAAHFUW/1sCZaASAgCga7oAADgsxT9QGwEA0LXsALijbROAFSn+gRoJAIDu5Re4774PADgQxT9QKwEA0L2vvom4sRMAsC/FP1AzAQDAc9d3FkEAAOxF8Q/UTgAAEIsRgLzhDAC7UfwDLRAAAPxdLgTcfhQA8BLFP9AKAQDACy7ftRAQgJ8o/oGWCAAAXpB7AK76ogdALM7EKv6BlggAAF6RCwFzHACAfmXxf95uGKAxAgCAXeRCQKMAAH1S/AOtEgAA7MIoAECfFP9AywQAAHswCgDQl7wEo/gHWiYAAHgNowAAfXj8dPGZD9AyAQDAa+QogC+EAG3L4v+9jwW+QPsEAAD7yJbQGzsBQIMU/0BPBAAAB5B3oPNLIgDtUPwDvREAABxAfjl8/6YviQCtUPwDPRIAAByQfQAAbcjPc6Eu0CMBAMAKch/A1e0AoFJZ/OfLf/4E6I0AAGBFuQ/g/pMAoDKKf6B3AgCAQ8jWUV8gAeqh+AcQAAAcSs6NWh4FUAfFP8CCAADgkJZLpAAol+If4CcCAIAjyF0Al+8GAAVS/AO8TAAAcETXd1wGACiN4h/g5wQAAAPIywA3dgKAAij+AXYnAAAYyObdiDsPA4AZKf4B9iYAABjQ+VsRj58GADPIyyzOtALsTQAAMLB8eRICAExreZ7V5y/A3gQAAAPzJRRgWj53AQ5GAAAwAl9GAabh8xbg4AQAACPxpRRgXD5nAVYjAAAYkS+nAOO5fNfnK8AqBAAAIxMCAAzvwq2I206vAqxEAAAwgQwB3vko4o4vqwBHpvgHOBwBAMCEzj//0np1OwA4JMU/wOEJAAAmtrUtBAA4DMU/wNEIAABmkCFALq8C4GAyOFX8AxyNAABgJtd3FnsBvvomAHiNLP63dE4BHJkAAGBGeRkgLwQIAQB2p/gHGI4AAGBmWfy7EADwc4p/gGEJAAAKkGcCXQgA+IniH2B4b8S5Z88CgGKcOhFx71LE228GQJcU/wDj0AEAUJjlXoDtRwHQHcU/wHgEAAAFyr0A7980EgD0RfEPMC4jAACFy1GAzz40EgC0TfEPMD4dAACFy26A3/6rbgCgXYp/gGnoAACoiG4AoDV5AjWvoAAwPh0AABXRDQC0RPEPMC0dAACVyi6A62cj/nA6AKqj+AeYng4AgEplN8DGzYgLtxZ/DFALxT/APHQAADRiayPiykYAFE3xDzAfAQBAQ3IsIIOAc2sBUJzHTyPe+SgAmIkAAKBBggCgNFn8v/dxxHffBwAzEQAANEwQAJRA8Q9QBgEAQAcEAcBcFP8A5RAAAHRkGQS8e3LxxwBjUvwDlEUAANCp82uLqwGCAGAMeZ40i39nSgHKIQAA6NyZk4sw4A+nI44fC4AjU/wDlEkAAMCPMgjYOL0IAwAOQ/EPUC4BAAA/k2MB2RkgDABWofgHKJsAAIDXyrGAZRhgeeDh5RK0r79ZLEXL4ij/PPrzSUsU/wDlEwAAsJJTJxa/MhD4/QkF7KteLPTzV/7f95/sXhTln7t7lxZ/PqFmin+AOggAADiSLGKzgM0ugfyZoUDLywSzoP/b9z8V9y/+zOJn1XNn+eftsw8DqqX4B6iHAACAwWUAcOrE7j/z11uFdQ18/ffCZVnA569X//jF/3tI+efj2z8FVEnxD1AXAQAAs1iGAcsRguX/vfz1ooOOGbxahLxasH/1zcs/xyjoVyUAoFaKf4D6/DIAYAYvvq73zPw/NVL8A9TpFwEAzObTiwFVyeBO8Q9QJwEAAMzkyoYrCtRF8Q9QNwEAAMwgC/+tjYBqLIv/vHgBQJ0EAAAwsSz+nf6jJop/gDYIAABgYlta/6mI4h+gHQIAAJjQ5nrEubWAKij+AdoiAACAieSr/7WzAdW4fFfxD9ASAQAATMDcP7W5cCvi9sMAoCECAACYQL78m/unFop/gDYJAABgZFc2IjZOB1QhC3/FP0CbBAAAMKIzJxdb/6EWN3YCgEYJAABgJNny/+nFgKpY+gfQLgEAAIwkl/6Z+6c2/p4FaJcAAABGYOkftfpgPQBolAAAAAaWS/82FVFUKv/ezdGVUycCgMa8EeeePQsAYBBZNH3+xwAa9dU3i18PniyuJeQfA9RCAAAAA8mWf3P/0Jf7z4OAC7cEAUAdjAAAwEDuXVL8Q2/y1OeXnyxGfwBKJwAAgAHk0j8z09CvrQ0hAFA+AQAAHJGlf0DKECA7AgBKJQAAgCPIV/8tr37A3+UFBYBSCQAA4JBy3j/n/gGW8nNBFwBQKgEAABzC8WM2/gO7O7cWAEUSAADAIeTcv+If2I0OAKBUAgAAWJGlf8DrCAeBUgkAAGAFG6ct/QMA6iQAAIADylc9G74BgFoJAADgALL4z6V/ufwP4HW++iYAiiQAAIADyJd/c73AQXzxNACKJAAAgH3k0j9bvYGD2n4UAEUSAADAa+S2f0v/gIPK9v/bDwOgSAIAANjDqRMR184GwIHdUfwDBRMAAMAuct7/3qUAOLB8/d/aDoBiCQAA4BW56T83/lv6BxxUFv/vfRwARRMAAMArcumf4h84qGXx7/wfUDoBAAC8IIv/XPwHcBA3diLe+UjxD9ThlwEA/GDjtI3/wMFkwX/hVsT9JwFQDQEAAMSi5f/TiwGwr3z1z2V/330fAFURAADQvSz+c+lfLv8D2ItXf6B2AgAAupfn/iz9A17Hqz/QAgEAAF27djbi1IkA2NXjp4tX//wJUDsBAADdsvEf2Eu+9C9f/QFaIQAAoEtnTtr4D+zuwZOI87ec9gPaIwAAoDs2/gO7yVf/q89f/K/vBECTBAAAdCU3/efGf0v/gBd59Qd6IAAAoCv58q/4B5a8+gM9EQAA0I1c+rdxOgB+4NUf6I0AAIAu5LZ/S/+A5NUf6JUAAIDmZcv/FcU/8Nz2o4gLtxYhAEBvBAAANC2L/1z6l8v/gH5lwZ+FfwYAAL0SAADQtHuXLP2D3t3Yidja9uoPIAAAoFnXzkacOhFAp3K5X776338SAIQAAIBG5cx/Lv4D+uTVH+DnBAAANCdf/W38hz559QfYmwAAgKbkvH/O/QP98eoP8HoCAACakZv+c+O/pX/QF6/+AAcjAACgGTn3r/iHvnj1Bzg4AQAATbD0D/ri1R9gdQIAAKp35qSlf9ATr/4AhyMAAKBq2fL/6cUAOuDVH+BoBAAAVMvSP+iHV3+AoxMAAFAtS/+gfY+fRly+69UfYAgCAACqZOkftO/q9uLVH4BhCAAAqM6pE5b+Qcvy1T9n/fMnAMMRAABQlWz5v3cpgEZ59QcYjwAAgKpk8W/uH9rj1R9gfAIAAKqRc//Z/g+0xas/wDQEAABU4fyauX9ojVd/gGkJAAAoXrb8X1H8Q1O8+gNMTwAAQPE++9DcP7TCqz/AfAQAABQtX/4V/9AGr/4A8xIAAFCsLPzN/UP9vPoDlEEAAECxFP9QP6/+AOUQAABQrHdPBlApr/4A5REAAFCkjdNm/6FWN3YWr/7ffR8AFEQAAECRznj9h+p89c3i1f/+kwCgQAIAAIr0+xMBVMSrP0D5BAAAFOm32v+hCl79AeohAAAA4FC8+gPURQAAQJG+fV5QvBVAibz6A9TpFwEABfrC6TAoUr76v/OR4h+gRjoAAChS3g4/F0ApvPoD1E8HAABFuv3QXDGUwqs/QBsEAAAUKYv/LDqA+eSr/3sfR2zeFcgBtEAAAECxru8sChBgetuPvPoDtEYAAECx8sXx/ZteHmFKy//d+d8eQHsEAAAULZcB5iukTgAY34Pnr/2//dfF6z8A7REAAFC85RzynYcBjCBf+i/fjTjzsVd/gJa9EeeePQsAqMTbb0ZsbUT84XTE8WMBHFG++p+/pcsGoAcCAACqdebk4tepE4swIMOBUv3qmMCCsuRL/9XtxbJNAPogAACACWUIkIFF/to4HfHuyYDJefUH6JMAAABmtBxpOLcWMImc9ffqD9AnAQAAFCCDgM8+LHuMgbrlRY0LtxY/AeiTKwAAUIBsxc5zh4ozxnBjx99fAAgAAKAYuZQtzx2ay2YoyxOam3cDAAQAAFCSDAGyTRuOavnqf/9JAMAPfhkAQFGyYMtfZ1wI4BDy1T9DJIU/AK/SAQAABfrzo4CVbT/y6g/A3gQAAFCgbQEAK1iOjrx/c/HHALAbIwAAUCBFHAf14Plr//lblkcCsD8BAAAUSADAfvLvkavbEdd3AgAORAAAAAU6fixgT4+fLtr9vfoDsAoBAAAU6O03A3aV5/027wYArEwAAAAFOnUi4CXO+wFwVAIAACjQmZMBP8pX/61tuyEAOBoBAAAU6A+nA7z6AzAoAQAAFOb8miWARGw/WhT/Xv0BGIoAAAAKc2Uj6JjzfgCMRQAAAAXJ138XAPr14MnzvwduOe8HwDgEAABQEK///bp816s/AOMSAABAIbz+9ylf+9+/GfH4aQDAqAQAAFCALPy9/vfHeT8ApiQAAIACfLDu9b8nWfDnq7/zfgBMSQAAADPLwn9zPeiERX8AzEUAAAAz29L63wXn/QCYmwAAAGa0cTri3FrQuFzwly3/Xv0BmJMAAABmdO1s0Lhc9Ld5NwBgdgIAAJiJs39ty9f+C7cs+gOgHAIAAJiBs39t2360KP6d9wOgJAIAAJiBs39tsugPgJIJAABgYs7+tcl5PwBKJwAAgIk5+9cei/4AqIEAAAAmlIv/nP1rh0V/ANREAAAAE7L4rx13Hi5e/S36A6AWAgAAmMimxX9NsOgPgFoJAABgAln4f2DxX/UeP414/6ZFfwDUSQAAABPIxX9e/+tm0R8AtRMAAMDIsvC3+K9eFv0B0AoBAACM7NOLQaW2Hy2Kf4v+AGiBAAAARpRn/86cDCpj0R8ALRIAAMCInP2rj0V/ALRKAAAAI7li8V91ctHf1raWfwDaJAAAgBFk4b/l9b8aWfDnq79FfwC0TAAAACNQ/NfjwfOi//wtLf8AtE8AAAADO3XC2b9aXL5r0R8A/RAAAMDA7l0KCpev/XneT8s/AD0RAADAgPLsn8V/ZbvzMGLzrkV/APRHAAAAA8nC39m/cmXBf3Vbyz8A/RIAAMBAtpz9K9bjp4st/xb9AdAzAQAADCALf4v/ynTj+Yv/1raWfwAQAADAAK6dDQqTBX8u+tt+FABACAAA4Mhy8d/G6aAgD548/+tyS8s/ALxIAAAAR2TxX1my5T+3/AMALxMAAMARXLH4rxj52p8t//efBACwCwEAABxSFv5bXv+LoOUfAPYnAACAQ1L8l+Hy3YjrOwEA7EMAAACHkEv/nP2bl5Z/AFiNAAAADsHZv3nlab8s/vPUHwBwMAIAAFjR5rrFf3PS8g8AhyMAAIAVZOH/wXowg2z5f/9mxOOnAQAcggAAAFaw5ezfLO48jNi8q+UfAI5CAAAAB5SFv8V/08qC/+q2ln8AGIIAAAAO6LMPgwlp+QeAYQkAAOAAzq9p/Z+Sln8AGJ4AAAD2kYX/lY1gAlr+AWA8AgAA2IfFf9PQ8g8A4xIAAMBrWPw3DS3/ADA+AQAAvMa9S8GItPwDwHQEAACwh1z8d+pEMBIt/wAwLQEAAOzC4r9xafkHgOkJAABgFx+sW/w3lst3tfwDwBwEAADwiiz8N9eDgWn5B4B5CQAA4BXXzgYD234UceGWln8AmJMAAABekIv/Nk4HA9LyDwBlEAAAwN8dP2bx35Cy5T9f/e8/CQCgAAIAAPg7i/+G8+B50X/+1iIEAADKIAAAgFgU/lte/wdxdfv5n8vtAAAKIwAAgFD8DyEX/OWWfy3/AFAmAQAA3cvFf+fWgiPI035Z/Gv5B4ByCQAA6J7Ff0dzYydi824AAIUTAADQtSz+Lf47nGz5zxN/tx8GAFABAQAA3bL47/Cy1f+9j7X8A0BNfhEA0CnF/+Fky/87Hyn+AaA2OgAA6JLFf4eTLf/XdwIAqJAAAIAuWfy3mnztzy3/ue0fAKiTAACA7lj8t5oHTyI2bi6W/gEA9RIAANAVi/9Wc3X7+Z+v7QAAGiAAAKAriv+Dydf+bPm//yQAgEYIAADohsV/B5Nz/ln82/IPAG0RAADQDYv/9pcn/rLl37w/ALRHAABAFyz+e70s+HPe34k/AGiXAACA5ln893pO/AFAHwQAADTv2tlgD078AUA/BAAANC0X/22cDnbhxB8A9EUAAECzjh+z+G83+dp/4VbE9qMAADoiAACgWR+sW/z3Kif+AKBfAgAAmmTx38/deRixede8PwD0SgAAQJPuXQpecPmuE38A0DsBAADNycV/p04EsWj1z3n/+08CAOicAACApmTrv8V/C+b9AYAXCQAAaIrFfws3dhbz/gAASwIAAJqRhf/menQtF/xd3TbvDwD8nAAAgGZ89mF0LVv9s+U/W/8BAF4lAACgCbn4r+fW/wdPIjZuOvEHAOxNAABA9Xpf/GfeHwA4CAEAANXb2ujz9T9f+y8/L/xvPwwAgH0JAACoWhb+59aiO+b9AYBVCQAAqFqPi//M+wMAhyEAAKBaefKvt9Z/8/4AwGEJAACoUhb+H6xHN8z7AwBHJQAAoEo9Lf4z7w8ADEEAAEB1Nk73s/jPvD8AMBQBAADVuXY2umDeHwAYkgAAgKpc6aD137w/ADAGAQAA1cjCP2f/W2beHwAYiwAAgGq0XvznvP/5W4sQAABgaAIAAKpwfq3txX/m/QGAsQkAACje8WOL2f9W5bz/9Z0AABiVAACA4rW6+M+8PwAwJQEAAEXLwn9zPZqTRX8W/+b9AYCpCAAAKNpnH0Zzct5/a3tx7g8AYCoCAACKlYv/Wmv9N+8PAMxFAABAkbLwb2nxX772Z8v//ScBADALAQAARdpqaPFfzvm/97F5fwBgXgIAAIpz6kTEubVowvajiAu3zPsDAPMTAABQnHuXoglXtxfL/gAASiAAAKAoVxpo/c/X/lz2d/thAAAUQwAAQDGy8N+qfPFfzvnnsr/HTwMAoCgCAACKUXvxn0V/Fv+W/QEAJRIAAFCE82t1L/67sROxeTcAAIolAABgdtn6f6Xi1/+c97++EwAARRMAADC7D9brXPyXy/6y5f/+kwAAKJ4AAIBZZeG/uR7VyTn/9z427w8A1EMAAMCsPvswqvPg+Yv/xs1FBwAAQC0EAADMZrPC1n/L/gCAWgkAAJhFFv4fVNb6b9kfAFAzAQAAs9jaqOf137I/AKAFAgAAJnd+LeLcWlTBsj8AoBUCAAAmdfxYxJWNqML2o4gLtyz7AwDaIAAAYFIfVLL47+p2xNZ2AAA0QwAAwGSy8N+q4PXfsj8AoEUCAAAm89mHUbSc889lf4+fBgBAcwQAAExis/DWf8v+AIDWCQAAGF0W/jn7X6oHTyI2blr2BwC0TQAAwOhy7r/U1/8bOxGbdwMAoHkCAABGdX4t4txaFMmyPwCgJwIAAEZz/FjElQK3/merfy77u/8kAAC6IQAAYDRXCmz9t+wPAOiVAACAUWThv1nY4j/L/gCAngkAABjFZx9GUSz7AwB6JwAAYHCltf5b9gcAIAAAYGBZ+G8VsvgvW/0v3IrYfhQAAN0TAAAwqGtnowiW/QEAvOwXAQADOb8WsXE6Zvf4qeIfAOBVOgAAGES2/l8poPX/zsPFsj+b/gEAXiYAAGAQWwUs/ru6/fw/x3YAALALAQAAR5at/+fWYla57O/2wwAAYA8CAACObM7W/2z1z3n/nPsHAGBvAgAAjiRf/+dq/bfpHwDg4AQAABzJXFv/Hzx5/u9907I/AICDEgAAcCTvnozJ3dhZbPoHAODgfhEAcEinTkQcPxaTyk3/in8AgNXpAADg0KYs/rPV//Jdm/4BAA5LAABA8XLJ3/s3bfoHADgKAQAAhzbF9n2b/gEAhmEHAACHlkX51yMW5rnp/52PFP8AAEMQAABwJGPN5Oem/zMfO/MHADAUAQAAR3J9Z/gi3aZ/AIDhCQAAOJIs/rNgH+pf68KtiK2B/vUAAPiJJYAAHFl2AeRJwCsbcWg2/QMAjEsAAMAglq/2hwkBsujP4t+yPwCA8bwR5549CwAYyNtvRty+GPHuyf3/udnyn8v+xtgjAADAywQAAIwig4DN9YhTJyJ+f2IxIpDybGC++N9/srggoPAHAJiGAAAAAAA64AoAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAHBAAAAADQAQEAAAAAdEAAAAAAAB0QAAAAAEAH/idQxQ8GCs7w+QAAAABJRU5ErkJggg=="
 };
 
+// src/adapters/dingtalk/events.ts
+init_errors();
+var MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
+var MESSAGE_TYPES = /* @__PURE__ */ new Set([
+  "text",
+  "picture",
+  "file",
+  "audio",
+  "video",
+  "richText"
+]);
+function requiredString(value, field, maxLength) {
+  if (typeof value !== "string" || value.length === 0 || value.length > maxLength) {
+    throw new TypeError(`invalid DingTalk ${field}`);
+  }
+  return value;
+}
+function optionalString(value, field, maxLength) {
+  if (value === void 0) return void 0;
+  return requiredString(value, field, maxLength);
+}
+function contentOf(message) {
+  let content = message.content;
+  if (typeof content === "string") {
+    if (content.length > 256 * 1024) return {};
+    try {
+      content = JSON.parse(content);
+    } catch {
+      return {};
+    }
+  }
+  return content && typeof content === "object" && !Array.isArray(content) ? content : {};
+}
+function attachmentFailureText(error) {
+  if (error instanceof RangeError) return "\u9644\u4EF6\u5408\u8BA1\u8D85\u8FC7 20 MiB\uFF08ATTACHMENT_LIMIT\uFF09";
+  if (error instanceof ChannelError) {
+    const http3 = /DingTalk (API|access token|attachment download) failed with HTTP ([1-5][0-9]{2})$/.exec(
+      error.message
+    );
+    if (http3)
+      return (http3[1] === "attachment download" ? "\u6587\u4EF6\u4E0B\u8F7D\u5931\u8D25" : "\u83B7\u53D6\u4E0B\u8F7D\u5730\u5740\u5931\u8D25") + "\uFF08HTTP " + http3[2] + "\uFF09";
+    if (/robotCode is not set$/.test(error.message)) return "\u673A\u5668\u4EBA\u6807\u8BC6\u7F3A\u5931\uFF08BOT_ID_MISSING\uFF09";
+    if (/unsafe download URL|download address is unsafe/.test(error.message)) {
+      const reasons = {
+        MISSING_URL: "\u9489\u9489\u63A5\u53E3\u672A\u8FD4\u56DE\u4E0B\u8F7D\u5730\u5740",
+        URL_TOO_LONG: "\u4E0B\u8F7D\u5730\u5740\u8D85\u8FC7 32768 \u5B57\u7B26",
+        URL_FORMAT: "\u4E0B\u8F7D\u5730\u5740\u683C\u5F0F\u65E0\u6548",
+        HTTP_CUSTOM_PORT: "HTTP \u4E0B\u8F7D\u5730\u5740\u4F7F\u7528\u4E86\u975E\u9ED8\u8BA4\u7AEF\u53E3",
+        URL_PROTOCOL: "\u4E0B\u8F7D\u5730\u5740\u4E0D\u662F HTTP/HTTPS",
+        URL_CREDENTIALS: "\u4E0B\u8F7D\u5730\u5740\u542B\u7528\u6237\u51ED\u636E",
+        LOCAL_HOST: "\u4E0B\u8F7D\u5730\u5740\u6307\u5411\u672C\u673A",
+        NON_PUBLIC_ADDRESS: "\u4E0B\u8F7D\u57DF\u540D\u89E3\u6790\u5230\u5185\u7F51\u6216\u4FDD\u7559 IP\uFF08\u53EF\u80FD\u53D7\u4EE3\u7406 DNS \u5F71\u54CD\uFF09",
+        DNS_FAILED: "\u4E0B\u8F7D\u57DF\u540D DNS \u89E3\u6790\u5931\u8D25",
+        DNS_EMPTY: "\u4E0B\u8F7D\u57DF\u540D\u6CA1\u6709\u53EF\u7528 DNS \u5730\u5740"
+      };
+      const reason = error.detail?.downloadUrlReason;
+      return typeof reason === "string" && Object.hasOwn(reasons, reason) ? reasons[reason] + "\uFF08" + reason + "\uFF09" : "\u4E0B\u8F7D\u5730\u5740\u672A\u901A\u8FC7\u5B89\u5168\u6821\u9A8C\uFF08UNSAFE_DOWNLOAD_URL\uFF09";
+    }
+    if (/returned invalid JSON$/.test(error.message)) return "\u4E0B\u8F7D\u63A5\u53E3\u8FD4\u56DE\u683C\u5F0F\u65E0\u6548\uFF08INVALID_RESPONSE\uFF09";
+    if (/request failed$/.test(error.message)) return "\u8BF7\u6C42\u4E0B\u8F7D\u63A5\u53E3\u7684\u7F51\u7EDC\u8FDE\u63A5\u5931\u8D25\uFF08API_NETWORK\uFF09";
+    if (/attachment download failed$/.test(error.message)) return "\u6587\u4EF6\u4E0B\u8F7D\u7F51\u7EDC\u8FDE\u63A5\u5931\u8D25\uFF08FILE_NETWORK\uFF09";
+  }
+  return "\u9644\u4EF6\u4E0B\u8F7D\u5931\u8D25\uFF08DOWNLOAD_FAILED\uFF09";
+}
+function textOf(message) {
+  if (message.msgtype === "text") {
+    return typeof message.text?.content === "string" ? message.text.content : "";
+  }
+  const content = contentOf(message);
+  if (message.msgtype === "audio") return typeof content.recognition === "string" ? content.recognition : "";
+  if (message.msgtype !== "richText") return "";
+  const richText = content.richText;
+  if (!Array.isArray(richText)) return "";
+  return richText.map(
+    (part) => typeof part === "object" && part !== null && typeof part.text === "string" ? part.text ?? "" : ""
+  ).join("");
+}
+function checkDiscriminants(message) {
+  if (message.conversationType !== "1" && message.conversationType !== "2") {
+    throw new TypeError("invalid DingTalk conversationType");
+  }
+  if (!MESSAGE_TYPES.has(message.msgtype)) throw new TypeError("invalid DingTalk msgtype");
+}
+function isSafeAttachmentUrl(value) {
+  if (value.length > 4096) return false;
+  if ([...value].some((character) => (character.codePointAt(0) ?? 0) <= 32)) return false;
+  try {
+    const url2 = new URL(value);
+    return url2.protocol === "https:" && url2.username === "" && url2.password === "";
+  } catch {
+    return false;
+  }
+}
+function defaultName(message) {
+  if (message.msgtype === "picture") return `${message.msgId}.png`;
+  if (message.msgtype === "audio") return `${message.msgId}.amr`;
+  if (message.msgtype === "video") return `${message.msgId}.mp4`;
+  return message.msgId;
+}
+function safeAttachmentName(value, fallback) {
+  const candidate = typeof value === "string" ? value.replaceAll("\\", "/").split("/").at(-1) : void 0;
+  const clean = (input) => [...input].filter((character) => {
+    const code = character.codePointAt(0) ?? 0;
+    return code > 31 && code !== 127;
+  }).join("").trim();
+  return [...clean(candidate ?? "") || clean(fallback) || "attachment"].slice(0, 256).join("");
+}
+function safeAttachmentMime(value, fallback = "application/octet-stream") {
+  return typeof value === "string" && value.length <= 128 && /^[\w!#$&^_.+-]+\/[\w!#$&^_.+-]+$/.test(value) ? value : fallback;
+}
+function toEvent(message, botUserId, attachments) {
+  checkDiscriminants(message);
+  const messageId = requiredString(message.msgId, "msgId", 512);
+  const conversationId = requiredString(message.conversationId, "conversationId", 256);
+  const staffId = requiredString(message.senderStaffId, "senderStaffId", 256);
+  const senderNick = optionalString(message.senderNick, "senderNick", 256);
+  const senderCorpId = optionalString(message.senderCorpId, "senderCorpId", 1024);
+  const unionId = optionalString(message.senderId, "senderId", 256);
+  const robotCode = optionalString(message.robotCode, "robotCode", 128);
+  const createAt = typeof message.createAt === "string" && /^\d+$/.test(message.createAt) ? Number(message.createAt) : message.createAt;
+  if (typeof createAt !== "number" || !Number.isFinite(createAt)) throw new TypeError("invalid DingTalk createAt");
+  const at = new Date(createAt).toISOString();
+  const raw = {
+    staffId,
+    conversationId,
+    conversationType: message.conversationType
+  };
+  if (unionId !== void 0) raw.unionId = unionId;
+  if (senderNick !== void 0) raw.senderNick = senderNick;
+  if (senderCorpId !== void 0) raw.senderCorpId = senderCorpId;
+  return {
+    kind: "message",
+    eventId: messageId,
+    messageId,
+    accountId: robotCode ?? "dingtalk",
+    at,
+    chat: { id: conversationId, type: message.conversationType === "1" ? "dm" : "group" },
+    sender: {
+      userId: staffId,
+      ...unionId === void 0 ? {} : { unionId },
+      ...senderNick === void 0 ? {} : { displayName: senderNick },
+      raw
+    },
+    text: textOf(message),
+    attachments: attachments.map((attachment) => ({ ...attachment })),
+    mentions: {
+      bot: message.isInAtList === true || botUserId.length > 0 && (message.atUsers ?? []).some((candidate) => candidate.dingtalkId === botUserId),
+      replyToBot: false,
+      quoteBot: false
+    }
+  };
+}
+async function attachmentsOf(message, download, onFailure) {
+  checkDiscriminants(message);
+  const content = contentOf(message);
+  const parts = message.msgtype === "richText" ? (Array.isArray(content.richText) ? content.richText : []).filter(
+    (part) => part && typeof part === "object" && part.type === "picture"
+  ) : ["picture", "file", "audio", "video"].includes(message.msgtype) ? [content] : [];
+  const attachments = [];
+  let remaining = MAX_ATTACHMENT_BYTES;
+  for (const [index, part] of parts.slice(0, 50).entries()) {
+    const name = safeAttachmentName(
+      "fileName" in part ? part.fileName : void 0,
+      message.msgtype === "richText" ? message.msgId + "-" + (index + 1) + ".png" : defaultName(message)
+    );
+    const code = part.downloadCode || ("pictureDownloadCode" in part ? part.pictureDownloadCode : void 0);
+    try {
+      if (typeof code !== "string" || !code.length) {
+        onFailure?.(name, "\u6D88\u606F\u7F3A\u5C11\u9644\u4EF6\u4E0B\u8F7D\u7801\uFF08DOWNLOAD_CODE_MISSING\uFF09");
+        continue;
+      }
+      if (remaining <= 0) throw new RangeError("DingTalk attachment exceeds the size limit");
+      const result = await download(code, remaining);
+      if ("url" in result) {
+        if (!isSafeAttachmentUrl(result.url)) throw new TypeError("DingTalk attachment URL must be HTTPS");
+        throw new RangeError("DingTalk attachment exceeds the size limit");
+      }
+      if (!(result.bytes instanceof Uint8Array) || result.bytes.length > remaining)
+        throw new RangeError("DingTalk attachment exceeds the size limit");
+      remaining -= result.bytes.length;
+      const fallback = message.msgtype === "audio" ? "audio/amr" : message.msgtype === "video" ? "video/mp4" : "application/octet-stream";
+      attachments.push({
+        name,
+        mime: safeAttachmentMime(result.mime?.split(";")[0]?.trim(), fallback),
+        bytes: new Uint8Array(result.bytes),
+        sizeBytes: result.bytes.length
+      });
+    } catch (error) {
+      if (!onFailure) throw error;
+      onFailure(name, attachmentFailureText(error));
+    }
+  }
+  if (parts.length > 50) onFailure?.("\u8D85\u8FC7 50 \u4E2A\u7684\u9644\u4EF6", "\u5355\u6761\u6D88\u606F\u6700\u591A\u540C\u6B65 50 \u4E2A\u9644\u4EF6\uFF08ATTACHMENT_COUNT\uFF09");
+  return attachments;
+}
+
 // src/adapters/dingtalk/auth.ts
 init_gateway_real();
-import { randomBytes } from "node:crypto";
 
 // src/adapters/dingtalk/owner.ts
 import { createHash } from "node:crypto";
 var bindingChallenge = /^AGH LINK [a-f0-9]{32}$/;
 function dingtalkOwner(credentials) {
-  const { clientId, robotCode, ownerUserId, ownerChatId } = credentials;
+  const { clientId, robotCode, ownerUserId, ownerChatId, bindingMessageId } = credentials;
   if (typeof clientId !== "string" || !clientId.trim() || typeof robotCode !== "string" || !/^[A-Za-z0-9._-]{1,128}$/.test(robotCode) || typeof ownerUserId !== "string" || !/^[^\s\p{Cc}]{1,256}$/u.test(ownerUserId) || typeof ownerChatId !== "string" || !/^[^:\s\p{Cc}]{1,256}$/u.test(ownerChatId)) return void 0;
   const accountId = createHash("sha256").update(JSON.stringify([clientId, robotCode, ownerUserId, ownerChatId])).digest("hex");
-  return { robotCode, userId: ownerUserId, chatId: ownerChatId, accountId };
+  return { robotCode, userId: ownerUserId, chatId: ownerChatId, accountId, bindingMessageId };
 }
 function credentialAccountKey(credentials) {
   if (!dingtalkOwner(credentials)) return void 0;
@@ -23538,21 +23735,25 @@ async function startDingtalkAuth(input) {
     };
   }
   async function askForProof(credentials, expiresAt) {
-    const challenge = `AGH LINK ${randomBytes(16).toString("hex")}`;
+    const waitingSince = Date.now();
     const step = {
       state: "scanned",
-      hint: `\u8BF7\u590D\u5236\u672B\u5C3E\u4EE5 AGH LINK \u5F00\u5934\u7684\u6307\u4EE4\uFF0C\u79C1\u804A\u53D1\u9001\u7ED9\u521A\u6388\u6743\u7684\u9489\u9489\u673A\u5668\u4EBA\u3002 / In the bot's private chat, send the command at the end of this message, starting with AGH LINK. ${challenge}`
+      hint: "\u8BF7\u5411\u521A\u6388\u6743\u7684\u9489\u9489\u673A\u5668\u4EBA\u53D1\u9001\u4E00\u6761\u666E\u901A\u79C1\u804A\u6D88\u606F\uFF0C\u5B8C\u6210\u7ED1\u5B9A\u3002 / Send a private text message to the DingTalk bot to finish linking."
     };
     gateway = createRealGateway();
     gateway.setCredentials({ ...credentials, requireConnected: true });
     await gateway.start({
       onMessage(message) {
-        if (lifetime.aborted || transportLost || completed || Date.now() >= expiresAt || message.conversationType !== "1" || message.msgtype !== "text" || message.text?.content?.trim() !== challenge) return;
+        if (lifetime.aborted || transportLost || completed || Date.now() >= expiresAt || message.conversationType !== "1" || message.msgtype !== "text") return;
+        const event = toEvent(message, "", []);
+        const text = event.text.trim();
+        if (!text || bindingChallenge.test(text) || Date.parse(event.at) < waitingSince) return;
         const ownerCredentials = {
           ...credentials,
           robotCode: message.robotCode ?? "",
-          ownerUserId: message.senderStaffId,
-          ownerChatId: message.conversationId
+          ownerUserId: event.sender.userId,
+          ownerChatId: event.chat.id,
+          bindingMessageId: event.messageId
         };
         const owner = dingtalkOwner(ownerCredentials);
         if (!owner) return;
@@ -23943,201 +24144,6 @@ function byteLength(value) {
   return Buffer.byteLength(JSON.stringify(value), "utf8");
 }
 
-// src/adapters/dingtalk/events.ts
-init_errors();
-var MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
-var MESSAGE_TYPES = /* @__PURE__ */ new Set([
-  "text",
-  "picture",
-  "file",
-  "audio",
-  "video",
-  "richText"
-]);
-function requiredString(value, field, maxLength) {
-  if (typeof value !== "string" || value.length === 0 || value.length > maxLength) {
-    throw new TypeError(`invalid DingTalk ${field}`);
-  }
-  return value;
-}
-function optionalString(value, field, maxLength) {
-  if (value === void 0) return void 0;
-  return requiredString(value, field, maxLength);
-}
-function contentOf(message) {
-  let content = message.content;
-  if (typeof content === "string") {
-    if (content.length > 256 * 1024) return {};
-    try {
-      content = JSON.parse(content);
-    } catch {
-      return {};
-    }
-  }
-  return content && typeof content === "object" && !Array.isArray(content) ? content : {};
-}
-function attachmentFailureText(error) {
-  if (error instanceof RangeError) return "\u9644\u4EF6\u5408\u8BA1\u8D85\u8FC7 20 MiB\uFF08ATTACHMENT_LIMIT\uFF09";
-  if (error instanceof ChannelError) {
-    const http3 = /DingTalk (API|access token|attachment download) failed with HTTP ([1-5][0-9]{2})$/.exec(
-      error.message
-    );
-    if (http3)
-      return (http3[1] === "attachment download" ? "\u6587\u4EF6\u4E0B\u8F7D\u5931\u8D25" : "\u83B7\u53D6\u4E0B\u8F7D\u5730\u5740\u5931\u8D25") + "\uFF08HTTP " + http3[2] + "\uFF09";
-    if (/robotCode is not set$/.test(error.message)) return "\u673A\u5668\u4EBA\u6807\u8BC6\u7F3A\u5931\uFF08BOT_ID_MISSING\uFF09";
-    if (/unsafe download URL|download address is unsafe/.test(error.message)) {
-      const reasons = {
-        MISSING_URL: "\u9489\u9489\u63A5\u53E3\u672A\u8FD4\u56DE\u4E0B\u8F7D\u5730\u5740",
-        URL_TOO_LONG: "\u4E0B\u8F7D\u5730\u5740\u8D85\u8FC7 32768 \u5B57\u7B26",
-        URL_FORMAT: "\u4E0B\u8F7D\u5730\u5740\u683C\u5F0F\u65E0\u6548",
-        HTTP_CUSTOM_PORT: "HTTP \u4E0B\u8F7D\u5730\u5740\u4F7F\u7528\u4E86\u975E\u9ED8\u8BA4\u7AEF\u53E3",
-        URL_PROTOCOL: "\u4E0B\u8F7D\u5730\u5740\u4E0D\u662F HTTP/HTTPS",
-        URL_CREDENTIALS: "\u4E0B\u8F7D\u5730\u5740\u542B\u7528\u6237\u51ED\u636E",
-        LOCAL_HOST: "\u4E0B\u8F7D\u5730\u5740\u6307\u5411\u672C\u673A",
-        NON_PUBLIC_ADDRESS: "\u4E0B\u8F7D\u57DF\u540D\u89E3\u6790\u5230\u5185\u7F51\u6216\u4FDD\u7559 IP\uFF08\u53EF\u80FD\u53D7\u4EE3\u7406 DNS \u5F71\u54CD\uFF09",
-        DNS_FAILED: "\u4E0B\u8F7D\u57DF\u540D DNS \u89E3\u6790\u5931\u8D25",
-        DNS_EMPTY: "\u4E0B\u8F7D\u57DF\u540D\u6CA1\u6709\u53EF\u7528 DNS \u5730\u5740"
-      };
-      const reason = error.detail?.downloadUrlReason;
-      return typeof reason === "string" && Object.hasOwn(reasons, reason) ? reasons[reason] + "\uFF08" + reason + "\uFF09" : "\u4E0B\u8F7D\u5730\u5740\u672A\u901A\u8FC7\u5B89\u5168\u6821\u9A8C\uFF08UNSAFE_DOWNLOAD_URL\uFF09";
-    }
-    if (/returned invalid JSON$/.test(error.message)) return "\u4E0B\u8F7D\u63A5\u53E3\u8FD4\u56DE\u683C\u5F0F\u65E0\u6548\uFF08INVALID_RESPONSE\uFF09";
-    if (/request failed$/.test(error.message)) return "\u8BF7\u6C42\u4E0B\u8F7D\u63A5\u53E3\u7684\u7F51\u7EDC\u8FDE\u63A5\u5931\u8D25\uFF08API_NETWORK\uFF09";
-    if (/attachment download failed$/.test(error.message)) return "\u6587\u4EF6\u4E0B\u8F7D\u7F51\u7EDC\u8FDE\u63A5\u5931\u8D25\uFF08FILE_NETWORK\uFF09";
-  }
-  return "\u9644\u4EF6\u4E0B\u8F7D\u5931\u8D25\uFF08DOWNLOAD_FAILED\uFF09";
-}
-function textOf(message) {
-  if (message.msgtype === "text") {
-    return typeof message.text?.content === "string" ? message.text.content : "";
-  }
-  const content = contentOf(message);
-  if (message.msgtype === "audio") return typeof content.recognition === "string" ? content.recognition : "";
-  if (message.msgtype !== "richText") return "";
-  const richText = content.richText;
-  if (!Array.isArray(richText)) return "";
-  return richText.map(
-    (part) => typeof part === "object" && part !== null && typeof part.text === "string" ? part.text ?? "" : ""
-  ).join("");
-}
-function checkDiscriminants(message) {
-  if (message.conversationType !== "1" && message.conversationType !== "2") {
-    throw new TypeError("invalid DingTalk conversationType");
-  }
-  if (!MESSAGE_TYPES.has(message.msgtype)) throw new TypeError("invalid DingTalk msgtype");
-}
-function isSafeAttachmentUrl(value) {
-  if (value.length > 4096) return false;
-  if ([...value].some((character) => (character.codePointAt(0) ?? 0) <= 32)) return false;
-  try {
-    const url2 = new URL(value);
-    return url2.protocol === "https:" && url2.username === "" && url2.password === "";
-  } catch {
-    return false;
-  }
-}
-function defaultName(message) {
-  if (message.msgtype === "picture") return `${message.msgId}.png`;
-  if (message.msgtype === "audio") return `${message.msgId}.amr`;
-  if (message.msgtype === "video") return `${message.msgId}.mp4`;
-  return message.msgId;
-}
-function safeAttachmentName(value, fallback) {
-  const candidate = typeof value === "string" ? value.replaceAll("\\", "/").split("/").at(-1) : void 0;
-  const clean = (input) => [...input].filter((character) => {
-    const code = character.codePointAt(0) ?? 0;
-    return code > 31 && code !== 127;
-  }).join("").trim();
-  return [...clean(candidate ?? "") || clean(fallback) || "attachment"].slice(0, 256).join("");
-}
-function safeAttachmentMime(value, fallback = "application/octet-stream") {
-  return typeof value === "string" && value.length <= 128 && /^[\w!#$&^_.+-]+\/[\w!#$&^_.+-]+$/.test(value) ? value : fallback;
-}
-function toEvent(message, botUserId, attachments) {
-  checkDiscriminants(message);
-  const messageId = requiredString(message.msgId, "msgId", 512);
-  const conversationId = requiredString(message.conversationId, "conversationId", 256);
-  const staffId = requiredString(message.senderStaffId, "senderStaffId", 256);
-  const senderNick = optionalString(message.senderNick, "senderNick", 256);
-  const senderCorpId = optionalString(message.senderCorpId, "senderCorpId", 1024);
-  const unionId = optionalString(message.senderId, "senderId", 256);
-  const robotCode = optionalString(message.robotCode, "robotCode", 128);
-  if (!Number.isFinite(message.createAt)) throw new TypeError("invalid DingTalk createAt");
-  const at = new Date(message.createAt).toISOString();
-  const raw = {
-    staffId,
-    conversationId,
-    conversationType: message.conversationType
-  };
-  if (unionId !== void 0) raw.unionId = unionId;
-  if (senderNick !== void 0) raw.senderNick = senderNick;
-  if (senderCorpId !== void 0) raw.senderCorpId = senderCorpId;
-  return {
-    kind: "message",
-    eventId: messageId,
-    messageId,
-    accountId: robotCode ?? "dingtalk",
-    at,
-    chat: { id: conversationId, type: message.conversationType === "1" ? "dm" : "group" },
-    sender: {
-      userId: staffId,
-      ...unionId === void 0 ? {} : { unionId },
-      ...senderNick === void 0 ? {} : { displayName: senderNick },
-      raw
-    },
-    text: textOf(message),
-    attachments: attachments.map((attachment) => ({ ...attachment })),
-    mentions: {
-      bot: message.isInAtList === true || botUserId.length > 0 && (message.atUsers ?? []).some((candidate) => candidate.dingtalkId === botUserId),
-      replyToBot: false,
-      quoteBot: false
-    }
-  };
-}
-async function attachmentsOf(message, download, onFailure) {
-  checkDiscriminants(message);
-  const content = contentOf(message);
-  const parts = message.msgtype === "richText" ? (Array.isArray(content.richText) ? content.richText : []).filter(
-    (part) => part && typeof part === "object" && part.type === "picture"
-  ) : ["picture", "file", "audio", "video"].includes(message.msgtype) ? [content] : [];
-  const attachments = [];
-  let remaining = MAX_ATTACHMENT_BYTES;
-  for (const [index, part] of parts.slice(0, 50).entries()) {
-    const name = safeAttachmentName(
-      "fileName" in part ? part.fileName : void 0,
-      message.msgtype === "richText" ? message.msgId + "-" + (index + 1) + ".png" : defaultName(message)
-    );
-    const code = part.downloadCode || ("pictureDownloadCode" in part ? part.pictureDownloadCode : void 0);
-    try {
-      if (typeof code !== "string" || !code.length) {
-        onFailure?.(name, "\u6D88\u606F\u7F3A\u5C11\u9644\u4EF6\u4E0B\u8F7D\u7801\uFF08DOWNLOAD_CODE_MISSING\uFF09");
-        continue;
-      }
-      if (remaining <= 0) throw new RangeError("DingTalk attachment exceeds the size limit");
-      const result = await download(code, remaining);
-      if ("url" in result) {
-        if (!isSafeAttachmentUrl(result.url)) throw new TypeError("DingTalk attachment URL must be HTTPS");
-        throw new RangeError("DingTalk attachment exceeds the size limit");
-      }
-      if (!(result.bytes instanceof Uint8Array) || result.bytes.length > remaining)
-        throw new RangeError("DingTalk attachment exceeds the size limit");
-      remaining -= result.bytes.length;
-      const fallback = message.msgtype === "audio" ? "audio/amr" : message.msgtype === "video" ? "video/mp4" : "application/octet-stream";
-      attachments.push({
-        name,
-        mime: safeAttachmentMime(result.mime?.split(";")[0]?.trim(), fallback),
-        bytes: new Uint8Array(result.bytes),
-        sizeBytes: result.bytes.length
-      });
-    } catch (error) {
-      if (!onFailure) throw error;
-      onFailure(name, attachmentFailureText(error));
-    }
-  }
-  if (parts.length > 50) onFailure?.("\u8D85\u8FC7 50 \u4E2A\u7684\u9644\u4EF6", "\u5355\u6761\u6D88\u606F\u6700\u591A\u540C\u6B65 50 \u4E2A\u9644\u4EF6\uFF08ATTACHMENT_COUNT\uFF09");
-  return attachments;
-}
-
 // src/adapters/dingtalk/index.ts
 var MAX_TRACKED_CHATS = 1024;
 var MAX_RECONNECT_QUEUE = 100;
@@ -24260,7 +24266,7 @@ var DingtalkAdapter = class {
   }
   handleRaw(message, epoch = this.connectionEpoch) {
     if (this.closed || epoch !== this.connectionEpoch) return;
-    if (this.owner && (message.conversationType !== "1" || message.conversationId !== this.owner.chatId || message.senderStaffId !== this.owner.userId || message.robotCode !== this.owner.robotCode)) return;
+    if (this.owner && (message.conversationType !== "1" || message.conversationId !== this.owner.chatId || message.senderStaffId !== this.owner.userId || message.robotCode !== this.owner.robotCode || message.msgId === this.owner.bindingMessageId)) return;
     if (message.msgtype === "text" && typeof message.text?.content === "string" && bindingChallenge.test(message.text.content.trim())) return;
     const conversationId = typeof message.conversationId === "string" ? message.conversationId : "";
     const lane = `${epoch}:${conversationId}`;
@@ -24811,7 +24817,7 @@ function markdownForMessage(message, capabilities) {
 // src/index.ts
 var dingtalkProvider = {
   id: "dingtalk",
-  version: "0.3.9",
+  version: "0.3.10",
   manifest: channel_default,
   startAuth: startDingtalkAuth,
   credentialAccountKey,
