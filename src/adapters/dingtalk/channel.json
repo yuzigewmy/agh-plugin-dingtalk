@@ -1,7 +1,7 @@
 {
   "id": "dingtalk",
   "displayName": "钉钉",
-  "version": "0.3.10",
+  "version": "0.3.11",
   "connection": {
     "modes": [
       "stream"
@@ -47,6 +47,7 @@
     "textChars": 20000,
     "cardBytes": 65536,
     "editWindowMs": 0,
+    "maxAttachmentBytes": 20000000,
     "rate": {
       "perChatPerMin": 20,
       "perAccountPerSec": 20

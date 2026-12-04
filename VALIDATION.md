@@ -27,3 +27,9 @@ Windows x64, Node v24.20.0 and pnpm 10.34.5, through the Harness fixed toolchain
 - Node v24.20.0 on macOS. Typecheck, 94 tests in nine files, build, bundled-provider validation, and packaging dry run passed.
 - The simulated Stream verifies the first fresh private text, disregards expired callbacks and the previous release's link command, and treats both documented millisecond timestamp representations consistently. The test covers excluding the binding message from subsequent delivery and preserving the previous account identity on reconnect.
 - Live DingTalk QR and messaging were outside this test run.
+
+## Native media delivery 0.3.11
+
+- Node v24.20.0 on macOS. Typecheck, 95 tests in nine files, build, bundled-provider validation, and packaging dry run passed.
+- The real adapter and gateway with a simulated Stream and HTTP responses cover native image, video, and file messages to the verified user. The fixtures verify MP4 duration, TXT preview bytes, mixed message order, vendor refusal, cancellation before final sending, and media references that cannot update cards.
+- Visual playback and preview in a live DingTalk account still require validation.

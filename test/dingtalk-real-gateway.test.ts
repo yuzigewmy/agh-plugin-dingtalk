@@ -27,6 +27,125 @@ function jsonFetch(routes: Record<string, (init: RequestInit) => { body: unknown
 }
 
 describe('RealDingtalkGateway', () => {
+  it('sends native files into the verified DM and keeps media references out of card updates', async () => {
+    const lifecycle = new AbortController()
+    let uploadResult: unknown = { errcode: 0, media_id: '@fixture-upload' }
+    let sendResult: unknown = { processQueryKey: 'media-delivery' }
+    let cancelAfterUpload = false
+    const { fetchImpl, calls } = jsonFetch({
+      '/v1.0/oauth2/accessToken': () => ({ body: { accessToken: 'test-token', expireIn: 7200 } }),
+      '/media/upload': () => {
+        if (cancelAfterUpload) lifecycle.abort()
+        return { body: uploadResult }
+      },
+      '/v1.0/robot/oToMessages/batchSend': (init) => ({
+        body: JSON.parse(String(init.body)).msgKey === 'sampleMarkdown'
+          ? { processQueryKey: 'text-delivery' } : sendResult,
+      }),
+    })
+    const gateway = createRealGateway({ fetchImpl, streamFactory: () => ({ ...streamStub(), connected: true }) })
+    const adapter = await createDingtalkAdapter(manifestPath, {
+      gateway, cardTemplateId: 'test-template', rate: { perChatPerMin: 60_000 },
+    })
+    await adapter.connect({
+      credentials: {
+        clientId: 'app-key', clientSecret: 'app-secret', robotCode: 'robot',
+        ownerUserId: 'owner-staff', ownerChatId: 'verified-dm',
+      },
+      signal: lifecycle.signal,
+      onEvent() {},
+      log: { info() {}, warn() {}, error() {} },
+    })
+    const video = Buffer.alloc(36)
+    video.writeUInt32BE(36, 0)
+    video.write('moov', 4)
+    video.writeUInt32BE(28, 8)
+    video.write('mvhd', 12)
+    video.writeUInt32BE(1000, 28)
+    video.writeUInt32BE(5207, 32)
+    const chinese = new TextEncoder().encode('钉钉文件预览\n')
+    const bom = Uint8Array.from([0xef, 0xbb, 0xbf, ...chinese])
+    const image = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10, 1)
+    const legacyText = Uint8Array.of(0xff, 0xfe, 0x41)
+    const pdf = new TextEncoder().encode('%PDF-1.4')
+    const cases = [
+      { name: '图.png', mime: 'image/png', bytes: image, uploadType: 'image', sent: image,
+        msgKey: 'sampleImageMsg', params: { photoURL: '@fixture-upload' } },
+      { name: '视频.mp4', mime: 'video/mp4', bytes: video, uploadType: 'video', sent: video,
+        msgKey: 'sampleVideo', params: { videoMediaId: '@fixture-upload', videoType: 'mp4', duration: 6 } },
+      { name: '下载.pdf', mime: 'application/pdf', bytes: pdf, uploadType: 'file', sent: pdf,
+        msgKey: 'sampleFile', params: { mediaId: '@fixture-upload', fileName: '下载.pdf', fileType: 'pdf' } },
+      { name: '中文.txt', mime: 'text/plain', bytes: chinese, uploadType: 'file', sent: bom,
+        msgKey: 'sampleFile', params: { mediaId: '@fixture-upload', fileName: '中文.txt', fileType: 'txt' } },
+      { name: '已有.txt', mime: 'text/plain', bytes: bom, uploadType: 'file', sent: bom,
+        msgKey: 'sampleFile', params: { mediaId: '@fixture-upload', fileName: '已有.txt', fileType: 'txt' } },
+      { name: '旧版.txt', mime: 'text/plain', bytes: legacyText, uploadType: 'file', sent: legacyText,
+        msgKey: 'sampleFile', params: { mediaId: '@fixture-upload', fileName: '旧版.txt', fileType: 'txt' } },
+      { name: '未知长度.mp4', mime: 'video/mp4', bytes: legacyText, uploadType: 'file', sent: legacyText,
+        msgKey: 'sampleFile', params: { mediaId: '@fixture-upload', fileName: '未知长度.mp4', fileType: 'mp4' } },
+    ]
+    const target = { chatId: 'verified-dm' }
+    const pdfMessage = { blocks: [{ kind: 'file' as const, name: 'x.pdf', mime: 'application/pdf', bytes: pdf }] }
+    try {
+      for (const item of cases) {
+        const message = { blocks: [{ kind: 'file' as const, name: item.name, mime: item.mime, bytes: item.bytes }] }
+        const ref = await adapter.send(target, message)
+        expect(ref).toMatchObject({ chatId: 'verified-dm', chatType: 'dm', messageId: 'media-delivery' })
+        expect(ref.cardBizId).toBeUndefined()
+        await expect(adapter.update(ref, message)).rejects.toThrow()
+
+        const request = calls.filter((call) => call.url.includes('/media/upload')).at(-1)!
+        const form = request.init.body as FormData
+        expect(form.get('type')).toBe(item.uploadType)
+        const media = form.get('media')
+        expect(media).toBeInstanceOf(Blob)
+        expect(new Uint8Array(await (media as Blob).arrayBuffer())).toEqual(new Uint8Array(item.sent))
+        const send = JSON.parse(String(calls.at(-1)?.init.body))
+        expect(send).toMatchObject({ userIds: ['owner-staff'], robotCode: 'robot', msgKey: item.msgKey })
+        expect(JSON.parse(send.msgParam)).toEqual(item.params)
+      }
+      expect(chinese[0]).not.toBe(0xef)
+      expect(calls.some((call) => call.url.includes('/card/'))).toBe(false)
+      const mixed = await adapter.send(target, {
+        ephemeral: true,
+        blocks: [
+          { kind: 'text', markdown: '开始' },
+          ...pdfMessage.blocks,
+          { kind: 'file', name: '图.png', mime: 'image/png', bytes: image },
+          { kind: 'text', markdown: '结束' },
+        ],
+      })
+      expect(mixed).toMatchObject({ messageId: 'media-delivery' })
+      expect(mixed.cardBizId).toBeUndefined()
+      const sends = () => calls.filter((call) => call.url.includes('/batchSend'))
+      expect(sends().slice(-4).map((call) => JSON.parse(String(call.init.body)).msgKey)).toEqual([
+        'sampleMarkdown', 'sampleFile', 'sampleImageMsg', 'sampleMarkdown',
+      ])
+      const callsBeforeRefusal = calls.length
+      await expect(adapter.send({ chatId: 'other-dm' }, pdfMessage)).rejects.toThrow()
+      expect(calls).toHaveLength(callsBeforeRefusal)
+
+      uploadResult = { errcode: 400, media_id: '@fixture-upload' }
+      await expect(adapter.send(target, pdfMessage)).rejects.toMatchObject({ code: 'E_CONNECT_FAILED' })
+      expect(sends()).toHaveLength(cases.length + 4)
+      uploadResult = { errcode: 0, media_id: '@fixture-upload' }
+      for (const refused of [
+        {},
+        { processQueryKey: 'media-delivery', invalidStaffIdList: ['owner-staff'] },
+        { processQueryKey: 'media-delivery', flowControlledStaffIdList: ['owner-staff'] },
+      ]) {
+        sendResult = refused
+        await expect(adapter.send(target, pdfMessage)).rejects.toMatchObject({ code: 'E_CONNECT_FAILED' })
+      }
+      const sentBeforeCancel = sends().length
+      cancelAfterUpload = true
+      await expect(adapter.send(target, pdfMessage)).rejects.toMatchObject({ code: 'E_CONNECT_FAILED' })
+      expect(sends()).toHaveLength(sentBeforeCancel)
+    } finally {
+      await adapter.disconnect()
+    }
+  })
+
   it('receives a defensive credential copy from the adapter before stream startup', async () => {
     const streamFactory = vi.fn(() => streamStub())
     const gateway = createRealGateway({ fetchImpl: jsonFetch({}).fetchImpl, streamFactory })

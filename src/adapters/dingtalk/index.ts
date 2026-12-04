@@ -17,6 +17,7 @@ import type {
   ChannelMessage,
   ChatTarget,
   ConnectOptions,
+  FileBlock,
   InboundIntent,
   MessageRef,
   RenderContext,
@@ -260,9 +261,16 @@ export class DingtalkAdapter implements ChannelAdapter {
 
   async send(target: ChatTarget, message: ChannelMessage): Promise<MessageRef> {
     this.assertOwnerTarget(target)
-    return this.scheduleOutbound(target.chatId, () =>
-      this.whenConnected(target.chatId, () => this.sendNow(target, message)),
-    )
+    const parts = this.gateway.sendFile ? splitMedia(message) : [message]
+    return this.scheduleOutbound(target.chatId, async () => {
+      let reference: MessageRef | undefined
+      let fileReference: MessageRef | undefined
+      for (const part of parts) {
+        reference = await this.whenConnected(target.chatId, () => this.sendNow(target, part))
+        if (binaryFile(part.blocks[0])) fileReference = reference
+      }
+      return fileReference ?? reference!
+    })
   }
 
   async update(reference: MessageRef, message: ChannelMessage): Promise<void> {
@@ -278,6 +286,15 @@ export class DingtalkAdapter implements ChannelAdapter {
   protected async sendNow(_target: ChatTarget, _message: ChannelMessage): Promise<MessageRef> {
     const target = this.dingtalkTarget(_target)
     const context = this.owner ? { accountId: this.owner.accountId, chatType: 'dm' as const } : {}
+    const file = _message.blocks[0]
+    if (binaryFile(file) && this.gateway.sendFile) {
+      const { processQueryKey } = await this.gateway.sendFile(target, {
+        name: safeAttachmentName(file.name, 'attachment.bin'),
+        mime: safeAttachmentMime(file.mime).toLowerCase(),
+        bytes: file.bytes,
+      }, this.outboundAbort.signal)
+      return { ...context, chatId: _target.chatId, messageId: processQueryKey }
+    }
     if (_message.ephemeral === true || !this.capabilities().card) {
       const { processQueryKey } = await this.gateway.sendMarkdown(
         target,
@@ -807,6 +824,27 @@ function attachmentContent(attachment: Attachment): ContentBlock | undefined {
     name: safeAttachmentName(attachment.name, 'attachment'),
     mimeType: safeAttachmentMime(attachment.mime),
   }
+}
+
+function binaryFile(block: ChannelMessage['blocks'][number] | undefined): block is FileBlock & { bytes: Uint8Array } {
+  return block?.kind === 'file' && block.bytes !== undefined
+}
+
+function splitMedia(message: ChannelMessage): ChannelMessage[] {
+  if (!message.blocks.some(binaryFile)) return [message]
+  const parts: ChannelMessage[] = []
+  let blocks: ChannelMessage['blocks'] = []
+  for (const block of message.blocks) {
+    if (binaryFile(block)) {
+      if (blocks.length) parts.push({ ...message, blocks })
+      parts.push({ ...message, blocks: [block] })
+      blocks = []
+    } else {
+      blocks.push(block)
+    }
+  }
+  if (blocks.length) parts.push({ ...message, blocks })
+  return parts
 }
 
 function markdownForMessage(message: ChannelMessage, capabilities: ChannelCapabilities): string {

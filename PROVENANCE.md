@@ -13,6 +13,8 @@ not be represented as live DingTalk verification.
 
 [JoyfulDoge's upstream plugin](https://github.com/lzc970718/agh-plugin-dingtalk) is the source of the adapter and its existing tests. The QR registration wire fields and endpoints follow the [official DingTalk connector](https://github.com/DingTalk-Real-AI/dingtalk-openclaw-connector/blob/main/src/device-auth.ts). AGH implements its own verification of the private chat after registration.
 
+The bounded MP4 duration reader and the TXT preview behavior follow the Agnes Code DingTalk adapter under Apache-2.0. The media requests use the [DingTalk media upload API](https://open.dingtalk.com/document/orgapp/upload-media-files) and the [DingTalk robot message types](https://dingtalk.apifox.cn/doc-3550110).
+
 ## DingTalk brand artwork
 
 `assets/dingtalk.png` was downloaded unchanged on 2026-11-06 from the URL supplied by the user:

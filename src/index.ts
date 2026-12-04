@@ -7,7 +7,7 @@ import { createDingtalkAdapter } from './adapters/dingtalk/index.js'
 import { credentialAccountKey } from './adapters/dingtalk/owner.js'
 
 export const dingtalkProvider: ChannelProvider = {
-  id: 'dingtalk', version: '0.3.10', manifest: manifest as ChannelProvider['manifest'],
+  id: 'dingtalk', version: '0.3.11', manifest: manifest as ChannelProvider['manifest'],
   startAuth: startDingtalkAuth,
   credentialAccountKey,
   configSchema: {type: 'object', additionalProperties: false, properties: {

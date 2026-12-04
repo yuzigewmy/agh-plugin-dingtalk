@@ -76,6 +76,47 @@ var init_errors = __esm({
   }
 });
 
+// src/adapters/dingtalk/video.ts
+function mp4Duration(bytes) {
+  const data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  function visit(start, end, depth) {
+    if (depth > 3) return;
+    for (let offset = start; offset + 8 <= end; ) {
+      let size = data.readUInt32BE(offset);
+      let header = 8;
+      const type = data.toString("ascii", offset + 4, offset + 8);
+      if (size === 1) {
+        if (offset + 16 > end) return;
+        const large = data.readBigUInt64BE(offset + 8);
+        if (large > BigInt(Number.MAX_SAFE_INTEGER)) return;
+        size = Number(large);
+        header = 16;
+      } else if (size === 0) size = end - offset;
+      if (size < header || offset + size > end) return;
+      if (type === "moov") {
+        const duration = visit(offset + header, offset + size, depth + 1);
+        if (duration) return duration;
+      }
+      if (type === "mvhd") {
+        const body = offset + header;
+        const version = data[body];
+        if (version !== 0 && version !== 1 || body + (version === 1 ? 32 : 20) > offset + size) return;
+        const scale = data.readUInt32BE(body + (version === 1 ? 20 : 12));
+        const ticks = version === 1 ? Number(data.readBigUInt64BE(body + 24)) : data.readUInt32BE(body + 16);
+        const seconds = ticks / scale;
+        return scale > 0 && Number.isFinite(seconds) && seconds > 0 && seconds < 7 * 24 * 60 * 60 ? Math.ceil(seconds) : void 0;
+      }
+      offset += size;
+    }
+  }
+  return visit(0, data.length, 0);
+}
+var init_video = __esm({
+  "src/adapters/dingtalk/video.ts"() {
+    "use strict";
+  }
+});
+
 // node_modules/dingtalk-stream/dist/constants.mjs
 var GATEWAY_URL, GET_TOKEN_URL, TOPIC_ROBOT, TOPIC_CARD, TOPIC_AI_GRAPH_API;
 var init_constants = __esm({
@@ -13837,7 +13878,7 @@ var require_mime_types = __commonJS({
   "node_modules/mime-types/index.js"(exports) {
     "use strict";
     var db = require_mime_db();
-    var extname = __require("path").extname;
+    var extname2 = __require("path").extname;
     var EXTRACT_TYPE_REGEXP = /^\s*([^;\s]*)(?:;|\s|$)/;
     var TEXT_TYPE_REGEXP = /^text\//i;
     exports.charset = charset;
@@ -13891,7 +13932,7 @@ var require_mime_types = __commonJS({
       if (!path || typeof path !== "string") {
         return false;
       }
-      var extension3 = extname("x." + path).toLowerCase().substr(1);
+      var extension3 = extname2("x." + path).toLowerCase().substr(1);
       if (!extension3) {
         return false;
       }
@@ -22853,6 +22894,7 @@ __export(gateway_real_exports, {
 import { lookup } from "node:dns/promises";
 import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
+import { extname } from "node:path";
 function createRealGateway(options = {}) {
   const fetchImpl = options.fetchImpl ?? fetch;
   const resolveHostname = options.resolveHostname ?? (async (hostname) => (await lookup(hostname, { all: true, verbatim: true })).map((result) => result.address));
@@ -22935,11 +22977,12 @@ function createRealGateway(options = {}) {
       if (tokenRequest === pending) tokenRequest = void 0;
     }
   }
-  async function api(path, body, method = "POST") {
+  async function api(path, body, method = "POST", signal) {
     const response = await request(
       `${API}${path}`,
       {
         method,
+        signal,
         headers: {
           "content-type": "application/json",
           "x-acs-dingtalk-access-token": await accessToken()
@@ -22949,6 +22992,15 @@ function createRealGateway(options = {}) {
       "API"
     );
     return readJson(response, "API");
+  }
+  function sendRobotMessage(target, message, signal) {
+    const group = target.conversationType === "2";
+    return api(
+      group ? "/v1.0/robot/groupMessages/send" : "/v1.0/robot/oToMessages/batchSend",
+      group ? { ...message, openConversationId: target.conversationId } : { ...message, userIds: target.userIds ?? [target.conversationId] },
+      "POST",
+      signal
+    );
   }
   async function oapi(path, body) {
     const response = await request(
@@ -23070,20 +23122,52 @@ function createRealGateway(options = {}) {
     async sendMarkdown(target, title, markdown) {
       const robotCode = requireRobotCode();
       const msgParam = JSON.stringify({ title, text: markdown });
-      if (target.conversationType === "2") {
-        return api("/v1.0/robot/groupMessages/send", {
-          robotCode,
-          openConversationId: target.conversationId,
-          msgKey: "sampleMarkdown",
-          msgParam
-        });
-      }
-      return api("/v1.0/robot/oToMessages/batchSend", {
+      return sendRobotMessage(target, {
         robotCode,
-        userIds: target.userIds ?? [target.conversationId],
         msgKey: "sampleMarkdown",
         msgParam
       });
+    },
+    async sendFile(target, file, signal) {
+      const robotCode = requireRobotCode();
+      const version = credentialsVersion;
+      const assertCurrent = () => {
+        signal.throwIfAborted();
+        if (version !== credentialsVersion)
+          throw new ChannelError("E_CONNECT_FAILED", "DingTalk credentials changed during media delivery");
+      };
+      assertCurrent();
+      if (!file.bytes.byteLength || file.bytes.byteLength > MAX_UPLOAD_BYTES)
+        throw new ChannelError("E_CONNECT_FAILED", "DingTalk attachment must be between 1 byte and 20 MB");
+      const bytes = previewBytes(file.name, file.bytes);
+      if (bytes.byteLength > MAX_UPLOAD_BYTES)
+        throw new ChannelError("E_CONNECT_FAILED", "DingTalk attachment exceeds 20 MB after adding the text preview marker");
+      const image = file.mime.startsWith("image/");
+      const duration = file.mime === "video/mp4" ? mp4Duration(bytes) : void 0;
+      const form = new FormData();
+      form.set("type", image ? "image" : duration ? "video" : "file");
+      form.set("media", new Blob([new Uint8Array(bytes)], { type: file.mime }), file.name);
+      const token2 = await accessToken();
+      assertCurrent();
+      const response = await request(
+        `${OAPI}/media/upload?access_token=${encodeURIComponent(token2)}`,
+        { method: "POST", body: form, signal },
+        "media upload"
+      );
+      const uploaded = await readJson(response, "media upload");
+      if (uploaded?.errcode !== 0 || typeof uploaded.media_id !== "string" || !uploaded.media_id.trim())
+        throw new ChannelError("E_CONNECT_FAILED", "DingTalk media upload was refused");
+      assertCurrent();
+      const mediaId = uploaded.media_id;
+      const msgParam = JSON.stringify(
+        image ? { photoURL: mediaId } : duration ? { videoMediaId: mediaId, videoType: "mp4", duration } : { mediaId, fileName: file.name, fileType: extname(file.name).slice(1).toLowerCase() || "bin" }
+      );
+      const msgKey = image ? "sampleImageMsg" : duration ? "sampleVideo" : "sampleFile";
+      const result = await sendRobotMessage(target, { robotCode, msgKey, msgParam }, signal);
+      if (!result || typeof result.processQueryKey !== "string" || !result.processQueryKey.trim() || [result.invalidStaffIdList, result.flowControlledStaffIdList].some(
+        (staffIds) => staffIds !== void 0 && (!Array.isArray(staffIds) || staffIds.length > 0)
+      )) throw new ChannelError("E_CONNECT_FAILED", "DingTalk media delivery was not confirmed");
+      return { processQueryKey: result.processQueryKey };
     },
     async createCard(outTrackId, cardData, target) {
       if (!options.cardTemplateId?.trim()) {
@@ -23164,6 +23248,18 @@ function createRealGateway(options = {}) {
       };
     }
   };
+}
+function previewBytes(name, bytes) {
+  if (!/\.txt$/iu.test(name) || bytes[0] === 239 && bytes[1] === 187 && bytes[2] === 191 || !bytes.some((byte) => byte > 127)) return bytes;
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return bytes;
+  }
+  const marked = new Uint8Array(bytes.length + 3);
+  marked.set([239, 187, 191]);
+  marked.set(bytes, 3);
+  return marked;
 }
 async function readBoundedBody(response, maxBytes) {
   if (response.body === null) return new Uint8Array();
@@ -23349,13 +23445,15 @@ function ipv6Words(value) {
   if (missing < 1) return void 0;
   return [...left, ...Array.from({ length: missing }, () => 0), ...right];
 }
-var API, OAPI, TOPIC_ROBOT2, TOPIC_CARD2;
+var API, OAPI, MAX_UPLOAD_BYTES, TOPIC_ROBOT2, TOPIC_CARD2;
 var init_gateway_real = __esm({
   "src/adapters/dingtalk/gateway-real.ts"() {
     "use strict";
     init_errors();
+    init_video();
     API = "https://api.dingtalk.com";
     OAPI = "https://oapi.dingtalk.com";
+    MAX_UPLOAD_BYTES = 2e7;
     TOPIC_ROBOT2 = "/v1.0/im/bot/messages/get";
     TOPIC_CARD2 = "/v1.0/card/instances/callback";
   }
@@ -23368,7 +23466,7 @@ import { fileURLToPath } from "node:url";
 var channel_default = {
   id: "dingtalk",
   displayName: "\u9489\u9489",
-  version: "0.3.10",
+  version: "0.3.11",
   connection: {
     modes: [
       "stream"
@@ -23424,6 +23522,7 @@ var channel_default = {
     textChars: 2e4,
     cardBytes: 65536,
     editWindowMs: 0,
+    maxAttachmentBytes: 2e7,
     rate: {
       perChatPerMin: 20,
       perAccountPerSec: 20
@@ -24329,10 +24428,16 @@ var DingtalkAdapter = class {
   }
   async send(target, message) {
     this.assertOwnerTarget(target);
-    return this.scheduleOutbound(
-      target.chatId,
-      () => this.whenConnected(target.chatId, () => this.sendNow(target, message))
-    );
+    const parts = this.gateway.sendFile ? splitMedia(message) : [message];
+    return this.scheduleOutbound(target.chatId, async () => {
+      let reference;
+      let fileReference;
+      for (const part of parts) {
+        reference = await this.whenConnected(target.chatId, () => this.sendNow(target, part));
+        if (binaryFile(part.blocks[0])) fileReference = reference;
+      }
+      return fileReference ?? reference;
+    });
   }
   async update(reference, message) {
     this.assertOwnerTarget(reference);
@@ -24347,6 +24452,15 @@ var DingtalkAdapter = class {
   async sendNow(_target, _message) {
     const target = this.dingtalkTarget(_target);
     const context = this.owner ? { accountId: this.owner.accountId, chatType: "dm" } : {};
+    const file = _message.blocks[0];
+    if (binaryFile(file) && this.gateway.sendFile) {
+      const { processQueryKey } = await this.gateway.sendFile(target, {
+        name: safeAttachmentName(file.name, "attachment.bin"),
+        mime: safeAttachmentMime(file.mime).toLowerCase(),
+        bytes: file.bytes
+      }, this.outboundAbort.signal);
+      return { ...context, chatId: _target.chatId, messageId: processQueryKey };
+    }
     if (_message.ephemeral === true || !this.capabilities().card) {
       const { processQueryKey } = await this.gateway.sendMarkdown(
         target,
@@ -24796,6 +24910,25 @@ function attachmentContent(attachment) {
     mimeType: safeAttachmentMime(attachment.mime)
   };
 }
+function binaryFile(block) {
+  return block?.kind === "file" && block.bytes !== void 0;
+}
+function splitMedia(message) {
+  if (!message.blocks.some(binaryFile)) return [message];
+  const parts = [];
+  let blocks = [];
+  for (const block of message.blocks) {
+    if (binaryFile(block)) {
+      if (blocks.length) parts.push({ ...message, blocks });
+      parts.push({ ...message, blocks: [block] });
+      blocks = [];
+    } else {
+      blocks.push(block);
+    }
+  }
+  if (blocks.length) parts.push({ ...message, blocks });
+  return parts;
+}
 function markdownForMessage(message, capabilities) {
   return degrade(message, { ...capabilities, card: false, attachment: false }).msg.blocks.map((block) => {
     switch (block.kind) {
@@ -24817,7 +24950,7 @@ function markdownForMessage(message, capabilities) {
 // src/index.ts
 var dingtalkProvider = {
   id: "dingtalk",
-  version: "0.3.10",
+  version: "0.3.11",
   manifest: channel_default,
   startAuth: startDingtalkAuth,
   credentialAccountKey,

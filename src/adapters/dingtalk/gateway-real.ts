@@ -1,6 +1,7 @@
 import { lookup } from 'node:dns/promises'
 import { request as httpsRequest } from 'node:https'
 import { isIP, type LookupFunction } from 'node:net'
+import { extname } from 'node:path'
 import { ChannelError } from '../../errors.js'
 import type {
   DingtalkGateway,
@@ -11,6 +12,7 @@ import type {
   RawRobotMessage,
   RawUser,
 } from './gateway.js'
+import { mp4Duration } from './video.js'
 
 /**
  * DingTalk assumptions (2026-09-11; not live-verified):
@@ -26,6 +28,7 @@ import type {
 
 const API = 'https://api.dingtalk.com'
 const OAPI = 'https://oapi.dingtalk.com'
+const MAX_UPLOAD_BYTES = 20_000_000
 const TOPIC_ROBOT = '/v1.0/im/bot/messages/get'
 const TOPIC_CARD = '/v1.0/card/instances/callback'
 
@@ -164,11 +167,12 @@ export function createRealGateway(options: RealGatewayOptions = {}): RealDingtal
     }
   }
 
-  async function api<T>(path: string, body: unknown, method = 'POST'): Promise<T> {
+  async function api<T>(path: string, body: unknown, method = 'POST', signal?: AbortSignal): Promise<T> {
     const response = await request(
       `${API}${path}`,
       {
         method,
+        signal,
         headers: {
           'content-type': 'application/json',
           'x-acs-dingtalk-access-token': await accessToken(),
@@ -178,6 +182,22 @@ export function createRealGateway(options: RealGatewayOptions = {}): RealDingtal
       'API',
     )
     return readJson<T>(response, 'API')
+  }
+
+  function sendRobotMessage<T>(
+    target: DingtalkTarget,
+    message: { robotCode: string; msgKey: string; msgParam: string },
+    signal?: AbortSignal,
+  ): Promise<T> {
+    const group = target.conversationType === '2'
+    return api<T>(
+      group ? '/v1.0/robot/groupMessages/send' : '/v1.0/robot/oToMessages/batchSend',
+      group
+        ? { ...message, openConversationId: target.conversationId }
+        : { ...message, userIds: target.userIds ?? [target.conversationId] },
+      'POST',
+      signal,
+    )
   }
 
   async function oapi<T>(path: string, body: unknown): Promise<T> {
@@ -323,20 +343,62 @@ export function createRealGateway(options: RealGatewayOptions = {}): RealDingtal
     async sendMarkdown(target, title, markdown) {
       const robotCode = requireRobotCode()
       const msgParam = JSON.stringify({ title, text: markdown })
-      if (target.conversationType === '2') {
-        return api<{ processQueryKey: string }>('/v1.0/robot/groupMessages/send', {
-          robotCode,
-          openConversationId: target.conversationId,
-          msgKey: 'sampleMarkdown',
-          msgParam,
-        })
-      }
-      return api<{ processQueryKey: string }>('/v1.0/robot/oToMessages/batchSend', {
+      return sendRobotMessage<{ processQueryKey: string }>(target, {
         robotCode,
-        userIds: target.userIds ?? [target.conversationId],
         msgKey: 'sampleMarkdown',
         msgParam,
       })
+    },
+
+    async sendFile(target, file, signal) {
+      const robotCode = requireRobotCode()
+      const version = credentialsVersion
+      const assertCurrent = () => {
+        signal.throwIfAborted()
+        if (version !== credentialsVersion)
+          throw new ChannelError('E_CONNECT_FAILED', 'DingTalk credentials changed during media delivery')
+      }
+      assertCurrent()
+      if (!file.bytes.byteLength || file.bytes.byteLength > MAX_UPLOAD_BYTES)
+        throw new ChannelError('E_CONNECT_FAILED', 'DingTalk attachment must be between 1 byte and 20 MB')
+      const bytes = previewBytes(file.name, file.bytes)
+      if (bytes.byteLength > MAX_UPLOAD_BYTES)
+        throw new ChannelError('E_CONNECT_FAILED', 'DingTalk attachment exceeds 20 MB after adding the text preview marker')
+      const image = file.mime.startsWith('image/')
+      const duration = file.mime === 'video/mp4' ? mp4Duration(bytes) : undefined
+      const form = new FormData()
+      form.set('type', image ? 'image' : duration ? 'video' : 'file')
+      form.set('media', new Blob([new Uint8Array(bytes)], { type: file.mime }), file.name)
+      const token = await accessToken()
+      assertCurrent()
+      const response = await request(
+        `${OAPI}/media/upload?access_token=${encodeURIComponent(token)}`,
+        { method: 'POST', body: form, signal },
+        'media upload',
+      )
+      const uploaded = await readJson<{ errcode?: unknown; media_id?: unknown } | null>(response, 'media upload')
+      if (uploaded?.errcode !== 0 || typeof uploaded.media_id !== 'string' || !uploaded.media_id.trim())
+        throw new ChannelError('E_CONNECT_FAILED', 'DingTalk media upload was refused')
+      assertCurrent()
+      const mediaId = uploaded.media_id
+      const msgParam = JSON.stringify(
+        image ? { photoURL: mediaId }
+          : duration ? { videoMediaId: mediaId, videoType: 'mp4', duration }
+          : { mediaId, fileName: file.name, fileType: extname(file.name).slice(1).toLowerCase() || 'bin' },
+      )
+      const msgKey = image ? 'sampleImageMsg' : duration ? 'sampleVideo' : 'sampleFile'
+      const result = await sendRobotMessage<{
+        processQueryKey?: unknown
+        invalidStaffIdList?: unknown
+        flowControlledStaffIdList?: unknown
+      } | null>(target, { robotCode, msgKey, msgParam }, signal)
+      if (
+        !result || typeof result.processQueryKey !== 'string' || !result.processQueryKey.trim() ||
+        [result.invalidStaffIdList, result.flowControlledStaffIdList].some(
+          (staffIds) => staffIds !== undefined && (!Array.isArray(staffIds) || staffIds.length > 0),
+        )
+      ) throw new ChannelError('E_CONNECT_FAILED', 'DingTalk media delivery was not confirmed')
+      return { processQueryKey: result.processQueryKey }
     },
 
     async createCard(outTrackId, cardData, target) {
@@ -429,6 +491,21 @@ export function createRealGateway(options: RealGatewayOptions = {}): RealDingtal
       }
     },
   }
+}
+
+function previewBytes(name: string, bytes: Uint8Array): Uint8Array {
+  if (!/\.txt$/iu.test(name) || (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) ||
+      !bytes.some((byte) => byte > 0x7f)) return bytes
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return bytes
+  }
+  // The mobile TXT preview misidentifies non-ASCII UTF-8 without a BOM.
+  const marked = new Uint8Array(bytes.length + 3)
+  marked.set([0xef, 0xbb, 0xbf])
+  marked.set(bytes, 3)
+  return marked
 }
 
 async function readBoundedBody(response: Response, maxBytes: number): Promise<Uint8Array | undefined> {

@@ -71,6 +71,11 @@ export interface DingtalkGateway {
   start(handlers: DingtalkHandlers, signal: AbortSignal): Promise<{ botUserId: string }>
   stop(): Promise<void>
   sendMarkdown(target: DingtalkTarget, title: string, markdown: string): Promise<{ processQueryKey: string }>
+  sendFile?(
+    target: DingtalkTarget,
+    file: { name: string; mime: string; bytes: Uint8Array },
+    signal: AbortSignal,
+  ): Promise<{ processQueryKey: string }>
   createCard(outTrackId: string, cardData: Record<string, unknown>, target: DingtalkTarget): Promise<void>
   updateCard(outTrackId: string, cardData: Record<string, unknown>): Promise<void>
   download(

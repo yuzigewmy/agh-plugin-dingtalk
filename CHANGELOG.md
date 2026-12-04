@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.11
+
+- Deliver published session images, MP4 videos with readable duration, and downloadable files as native DingTalk messages.
+- Mark valid non-ASCII UTF-8 text uploads for DingTalk mobile previews. Keep media delivery receipts separate from interactive cards.
+
 ## 0.3.10
 
 - Finish DingTalk QR binding on the first fresh private text received by the authorized bot.
