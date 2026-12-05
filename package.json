@@ -1,6 +1,6 @@
 {
   "name": "@agnes/channel-dingtalk",
-  "version": "0.3.11",
+  "version": "0.3.12",
   "type": "module",
   "license": "Apache-2.0",
   "engines": {
@@ -32,6 +32,9 @@
     "tsx": "4.23.13",
     "@types/node": "26.4.1",
     "dingtalk-stream": "2.1.6-beta.1"
+  },
+  "overrides": {
+    "ws": "8.23.0"
   },
   "agnes": {
     "hostProvidedExternals": {

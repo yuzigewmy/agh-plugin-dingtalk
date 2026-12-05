@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.12
+
+- Update the bundled WebSocket dependency to `ws` 8.23.0 to address CVE-2026-140009.
+
 ## 0.3.11
 
 - Deliver published session images, MP4 videos with readable duration, and downloadable files as native DingTalk messages.

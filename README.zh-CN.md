@@ -4,24 +4,24 @@
 
 ## 市场与 Git 安装
 
-官方市场收录后，可从“插件 → 市场”安装。也可使用下方 Git 来源检查、审阅并安装此版本：
+官方市场收录后，可从“插件 → 市场”安装。下方 Git 来源指向 Fork 的 `main`。安装固定版本时，将 `main` 替换为完整的提交 SHA。
 
 ```sh
-agh plugins add git:https://github.com/yuzigewmy/agh-plugin-dingtalk.git#v0.3.11
+agh plugins add git:https://github.com/yuzigewmy/agh-plugin-dingtalk.git#main
 ```
 
 发行提交包含完整 `dist/` 和图标。此版本需要支持渠道验证绑定的 AGH、Extension API ^5.26.0 和 Node.js 24.10 以上版本。扫码账号需要能在钉钉注册 Stream 机器人并向机器人发送私聊消息。
 
 
-`@agnes/channel-dingtalk` 0.3.11 提供钉钉 Stream 渠道适配器。
+`@agnes/channel-dingtalk` 0.3.12 提供钉钉 Stream 渠道适配器。
 
 ## 安装与入口
 
-在 AGH「插件 → 从来源安装」选择本目录或 `agnes-channel-dingtalk-0.3.11.tgz`，审核并更新。
+在 AGH「插件 → 从来源安装」选择本目录或 `agnes-channel-dingtalk-0.3.12.tgz`，审核并更新。
 插件身份沿用 0.1.0，更新不会安装另一份插件。也可以手动执行：
 
 ```powershell
-agh plugins add .\agnes-channel-dingtalk-0.3.11.tgz --yes
+agh plugins add .\agnes-channel-dingtalk-0.3.12.tgz --yes
 ```
 
 1. 打开「插件 → 渠道 → 钉钉」，点击「绑定机器人」，在 AGH 中批准本次绑定。

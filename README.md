@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 ![DingTalk](assets/dingtalk.png)
 
-`@agnes/channel-dingtalk` **0.3.11**. DingTalk Stream channel using the AGH channel bridge.
+`@agnes/channel-dingtalk` **0.3.12**. DingTalk Stream channel using the AGH channel bridge.
 
 ## Requirements
 
@@ -12,13 +12,13 @@ AGH contract version >=0.1.0 **with verified channel binding and Extension API ^
 
 ## Install
 
-Once listed, install through **Plugins → Market** and review its permissions. You can also inspect and install this release directly:
+Once listed, install through **Plugins → Market** and review its permissions. The Git source below follows the fork's `main` branch. To pin an install, replace `main` with the full commit SHA.
 
 ```sh
-agh plugins add git:https://github.com/yuzigewmy/agh-plugin-dingtalk.git#v0.3.11
+agh plugins add git:https://github.com/yuzigewmy/agh-plugin-dingtalk.git#main
 ```
 
-Tags resolve to immutable Git commits. Release commits include the complete `dist/` runtime, local icon and third-party notices; consumers do not need npm install or a sibling AGH checkout. A `.tgz` archive can also be installed from **Plugins → Add plugin**. Inspect the requested network, credential, storage and managed-service capabilities before trusting and enabling it.
+Release commits include the complete `dist/` runtime, local icon and third-party notices; consumers do not need npm install or a sibling AGH checkout. A `.tgz` archive can also be installed from **Plugins → Add plugin**. Inspect the requested network, credential, storage and managed-service capabilities before trusting and enabling it.
 
 ## Bind a bot
 
