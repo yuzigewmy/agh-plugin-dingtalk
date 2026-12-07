@@ -23492,7 +23492,7 @@ import { fileURLToPath } from "node:url";
 var channel_default = {
   id: "dingtalk",
   displayName: "\u9489\u9489",
-  version: "0.3.12",
+  version: "0.3.13",
   connection: {
     modes: [
       "stream"
@@ -24976,7 +24976,7 @@ function markdownForMessage(message, capabilities) {
 // src/index.ts
 var dingtalkProvider = {
   id: "dingtalk",
-  version: "0.3.12",
+  version: "0.3.13",
   manifest: channel_default,
   startAuth: startDingtalkAuth,
   credentialAccountKey,

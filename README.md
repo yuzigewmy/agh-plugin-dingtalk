@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 ![DingTalk](assets/dingtalk.png)
 
-`@agnes/channel-dingtalk` **0.3.12**. DingTalk Stream channel using the AGH channel bridge.
+`@yuzigewmy/channel-dingtalk` **0.3.13**. DingTalk Stream channel using the AGH channel bridge.
 
 ## Requirements
 

@@ -13,15 +13,15 @@ agh plugins add git:https://github.com/yuzigewmy/agh-plugin-dingtalk.git#main
 发行提交包含完整 `dist/` 和图标。此版本需要支持渠道验证绑定的 AGH、Extension API ^5.26.0 和 Node.js 24.10 以上版本。扫码账号需要能在钉钉注册 Stream 机器人并向机器人发送私聊消息。
 
 
-`@agnes/channel-dingtalk` 0.3.12 提供钉钉 Stream 渠道适配器。
+`@yuzigewmy/channel-dingtalk` 0.3.13 提供钉钉 Stream 渠道适配器。
 
 ## 安装与入口
 
-在 AGH「插件 → 从来源安装」选择本目录或 `agnes-channel-dingtalk-0.3.12.tgz`，审核并更新。
+在 AGH「插件 → 从来源安装」选择本目录或 `yuzigewmy-channel-dingtalk-0.3.13.tgz`，审核并更新。
 插件身份沿用 0.1.0，更新不会安装另一份插件。也可以手动执行：
 
 ```powershell
-agh plugins add .\agnes-channel-dingtalk-0.3.12.tgz --yes
+agh plugins add .\yuzigewmy-channel-dingtalk-0.3.13.tgz --yes
 ```
 
 1. 打开「插件 → 渠道 → 钉钉」，点击「绑定机器人」，在 AGH 中批准本次绑定。
@@ -62,8 +62,8 @@ agh plugins add .\agnes-channel-dingtalk-0.3.12.tgz --yes
 配置也可以通过文件提交，避免凭据或配置进入命令行参数：
 
 ```powershell
-agh plugins config validate @agnes/channel-dingtalk --file D:\Private\dingtalk-instances.json
-agh plugins config set @agnes/channel-dingtalk --file D:\Private\dingtalk-instances.json
+agh plugins config validate @yuzigewmy/channel-dingtalk --file D:\Private\dingtalk-instances.json
+agh plugins config set @yuzigewmy/channel-dingtalk --file D:\Private\dingtalk-instances.json
 ```
 
 一个插件可配置多个企业实例，每个实例有独立工作区、智能体、会话命名空间和出站回执。
